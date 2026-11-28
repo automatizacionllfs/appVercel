@@ -90,9 +90,11 @@ export default async function PaginaDetalleActa({ params, searchParams }) {
     "sin-ficha": "/arbitro/sin-ficha",
   };
   const desde = String(query?.desde || "");
-  const volver = desde === "estadisticas" && /^\d+$/.test(String(query?.equipo || ""))
-    ? `/estadisticas?equipo=${encodeURIComponent(query.equipo)}`
-    : Object.hasOwn(ORIGENES_ACTA, desde) ? ORIGENES_ACTA[desde] : "/actas";
+  const volver = desde === "comite-arbitro" && /^\d+$/.test(String(query?.documento || ""))
+    ? `/comite/${query.documento}?desde=arbitro`
+    : desde === "estadisticas" && /^\d+$/.test(String(query?.equipo || ""))
+      ? `/estadisticas?equipo=${encodeURIComponent(query.equipo)}`
+      : Object.hasOwn(ORIGENES_ACTA, desde) ? ORIGENES_ACTA[desde] : "/actas";
 
   return (
     <main>

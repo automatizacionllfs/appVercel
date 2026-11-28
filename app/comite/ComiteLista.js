@@ -1,6 +1,6 @@
 "use client";
 
-import "../globals.css";
+import "./comite.css";
 import { useMemo } from "react";
 import { useMiEquipo } from "../lib/mi-equipo";
 import { useFiltroSesion } from "../lib/filtros-sesion";
@@ -79,8 +79,7 @@ export default function ComiteLista({ documentos }) {
               <span className="acta-partido-meta">
                 Publicado el {fechaDoc(doc.fecha)} <span aria-hidden="true">·</span> Jornada {doc.jornada || "—"}
                 {doc.grupo ? <> <span aria-hidden="true">·</span> {doc.grupo}</> : null}
-                {doc.pendiente && <span className="acta-estado">Pendiente de resolución</span>}                
-                {!doc.pendiente && <span className="acta-estado cerrada">Resuelto</span>}
+                {doc.pendiente && <span className="acta-estado">Pendiente de resolución</span>}
               </span>
               <span className="acta-cruce">
                 <span className="acta-equipo">
@@ -95,7 +94,7 @@ export default function ComiteLista({ documentos }) {
               </span>
               <span className="acta-partido-pie">
                 <span>{doc.sanciones ? `${doc.sanciones} ${doc.sanciones === 1 ? "sanción" : "sanciones"}` : "Sin sanciones"}</span>
-                <a className="boton-inicio comite-boton-acta" href={`/actas/${doc.partidoId}`}>Ver acta del partido</a>
+                <a className="comite-ver-acta" href={`/actas/${doc.partidoId}`}>Ver acta del partido</a>
                 <a className="acta-ver-cronologia" href={`/comite/${doc.id}`}>Ver documento <span aria-hidden="true">→</span></a>
               </span>
             </article>

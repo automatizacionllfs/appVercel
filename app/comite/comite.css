@@ -1,0 +1,146 @@
+/* ===== Tema Comité: granate (disciplina) + azul (acta) + verde/ámbar (estado) ===== */
+.pagina-comite {
+  --comite: #6b1d2e;
+  --comite-oscuro: #4a1220;
+  --comite-claro: #f9eef0;
+  --comite-borde: #e8cdd3;
+}
+
+.pagina-comite > h1,
+.pagina-comite .acta-cabecera {
+  background: linear-gradient(120deg, #3f0f1b, #6b1d2e 72%, #9a3347);
+}
+
+/* Lista pública */
+.pagina-comite .acta-partido { border-left: 4px solid var(--comite); }
+.pagina-comite .acta-ver-cronologia {
+  border-color: var(--comite);
+  background: var(--comite);
+  box-shadow: 0 3px 8px rgb(107 29 46 / 22%);
+}
+.pagina-comite .acta-ver-cronologia:hover {
+  border-color: var(--comite-oscuro);
+  background: var(--comite-oscuro);
+}
+.pagina-comite .acta-marcador { background: var(--comite-claro); color: var(--comite); }
+
+/* Botón "Ver acta": azul de la app, distinto de "Volver" (blanco) y de "Ver documento" (granate) */
+.comite-ver-acta {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 13px;
+  border: 1px solid var(--acento);
+  border-radius: 10px;
+  background: var(--acento);
+  box-shadow: 0 3px 8px rgb(0 50 97 / 18%);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-decoration: none;
+  transition: background-color 0.16s ease, transform 0.16s ease;
+}
+.comite-ver-acta:hover {
+  transform: translateY(-1px);
+  border-color: var(--acento-oscuro);
+  background: var(--acento-oscuro);
+}
+
+/* Detalle: datos y sanciones */
+.comite-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  margin: 16px 0 24px;
+  padding: 16px;
+  border: 1px solid var(--comite-borde);
+  border-radius: 14px;
+  background: var(--papel);
+}
+.comite-datos dt { color: var(--suave); font-size: 0.78rem; font-weight: 650; }
+.comite-datos dd { margin: 2px 0 0; color: var(--comite-oscuro); font-weight: 700; overflow-wrap: anywhere; }
+.comite-lista-sanciones { display: grid; gap: 12px; }
+
+.comite-sancion {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--borde);
+  border-left: 4px solid var(--comite);
+  border-radius: 14px;
+  background: var(--papel);
+}
+.comite-sancion.resuelta { border-left-color: #16834a; }
+.comite-sancion.pendiente { border-left-color: #d09100; }
+.comite-sancion-persona { display: grid; gap: 2px; }
+.comite-sancion-persona strong { color: var(--comite-oscuro); font-size: 1.02rem; text-transform: uppercase; }
+.comite-sancion-campo { display: grid; gap: 3px; }
+.comite-sancion-campo > span:first-child { color: var(--suave); font-size: 0.78rem; font-weight: 750; }
+.comite-sancion-campo p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.comite-sancion-campo.resolucion {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #e7f5ec;
+}
+.comite-sancion-campo.resolucion > span:first-child { color: #17653b; }
+.comite-sancion-campo.resolucion.pendiente { background: #fff4d8; }
+.comite-sancion-campo.resolucion.pendiente > span:first-child { color: #795800; }
+.comite-sancion-campo.pendiente p { color: #795800; font-weight: 700; }
+
+/* Administración */
+.comite-admin-doc {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 16px;
+  border: 1px solid var(--borde);
+  border-left: 4px solid var(--comite);
+  border-radius: 14px;
+  background: var(--papel);
+  box-shadow: var(--sombra);
+}
+.comite-admin-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.comite-admin-cabecera > div:first-child { display: grid; gap: 2px; min-width: 0; }
+/* Selector reforzado para ganar a cualquier regla antigua de globals.css */
+.comite-admin-cabecera > .comite-admin-acciones,
+.comite-sancion > .comite-admin-acciones {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.comite-admin-fecha { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.comite-admin-fecha label { display: grid; gap: 6px; color: var(--suave); font-size: 0.88rem; font-weight: 650; }
+.comite-sancion-form {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--comite-borde);
+  border-radius: 12px;
+  background: var(--comite-claro);
+}
+.comite-sancion-form label { display: grid; gap: 6px; color: var(--suave); font-size: 0.88rem; font-weight: 650; }
+.comite-sancion-form textarea { margin: 0; min-height: 90px; }
+.comite-sancion-form-fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.comite-sancion-form-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+
+@media (max-width: 600px) {
+  /* Ver público / Editar / Borrar siempre en horizontal, a todo el ancho */
+  .comite-admin-cabecera > .comite-admin-acciones { flex-basis: 100%; }
+  .comite-admin-acciones > * {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 40px;
+    margin: 0;
+    padding: 0 8px;
+    justify-content: center;
+    white-space: nowrap;
+  }
+}

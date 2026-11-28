@@ -237,11 +237,6 @@ export default function Arbitro() {
     </main>
   );
   if (abierto) return <Partido id={abierto} yo={yo} volver={() => {
-    const desdeActa = new URLSearchParams(window.location.search).get("volver") === "acta";
-    if (desdeActa) {
-      window.location.assign(`/actas/${abierto}`);
-      return;
-    }
     window.history.replaceState(null, "", "/arbitro");
     setAbierto(null);
   }} modo={modo} cambiarModo={setModo} />;

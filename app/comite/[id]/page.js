@@ -4,8 +4,11 @@ import DetalleComite from "../DetalleComite";
 
 export const revalidate = 0;
 
-export default async function PaginaDetalleComite({ params }) {
+export default async function PaginaDetalleComite({ params, searchParams }) {
   const { id } = await params;
+  const query = await searchParams;
+  const desdeArbitro = query?.desde === "arbitro";
+  const volver = desdeArbitro ? `/arbitro/comite?documento=${id}` : "/comite";
   if (!/^\d+$/.test(id)) notFound();
 
   const db = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY, {
@@ -34,7 +37,7 @@ export default async function PaginaDetalleComite({ params }) {
   const jugadorIds = [...new Set(sanciones.map((s) => s.jugador_id).filter(Boolean))];
   let plantilla = [];
   if (jugadorIds.length) {
-    const { data, error } = await db.from("alineacion_acta")
+    const { data, error } = await db.from("plantilla")
       .select("equipo_id,jugador_id,dorsal,entrenador")
       .in("equipo_id", [partido.local_id, partido.visitante_id])
       .in("jugador_id", jugadorIds);
@@ -45,9 +48,11 @@ export default async function PaginaDetalleComite({ params }) {
   const equipoPorId = new Map((resultadoEquipos.data || []).map((equipo) => [equipo.id, equipo]));
 
   return (
-    <main>
+    <main className="pagina-comite">
       <DetalleComite
         documento={documento}
+        volver={volver}
+        desdeArbitro={desdeArbitro}
         partido={partido}
         local={equipoPorId.get(partido.local_id)}
         visitante={equipoPorId.get(partido.visitante_id)}

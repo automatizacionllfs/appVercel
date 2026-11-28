@@ -44,7 +44,7 @@ export default async function Comite() {
   }
 
   return (
-    <main>
+    <main className="pagina-comite">
       <h1>Comité{temporada ? ` · ${temporada.nombre}` : ""}</h1>
       <InfoDatosPublicos />
       <p className="suave">Consulta los acuerdos publicados por el Comité de Competición.</p>

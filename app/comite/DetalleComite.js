@@ -1,4 +1,5 @@
-import "../globals.css";
+import "./comite.css";
+import EditarComite from "./EditarComite";
 
 const fechaDoc = (valor) => valor
   ? new Date(`${valor}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })
@@ -13,19 +14,22 @@ const persona = (nombre) => {
   return limpio && limpio !== "-" ? limpio : null;
 };
 
-export default function DetalleComite({ documento, partido, local, visitante, sanciones }) {
+export default function DetalleComite({ documento, partido, local, visitante, sanciones, volver = "/comite", desdeArbitro = false }) {
   const arbitros = [persona(partido.arbitro1), persona(partido.arbitro2)].filter(Boolean).join(" y ") || "—";
+  const hrefActa = desdeArbitro
+    ? `/actas/${partido.id}?desde=comite-arbitro&documento=${documento.id}`
+    : `/actas/${partido.id}`;
   const equipoPorId = new Map([[partido.local_id, local], [partido.visitante_id, visitante]]);
 
   return (
     <>
-      <a className="boton-inicio acta-volver" href="/comite">← Volver</a>
+      <a className="boton-inicio acta-volver" href={volver}>← Volver</a>
       <header className="acta-cabecera">
         <div className="acta-cabecera-superior">
-          <div className="acta-cabecera-acciones">
-            <a className="acta-enlace-clupik" href={`/actas/${partido.id}`}>Ver acta del partido <span aria-hidden="true">→</span></a>
-          </div>
           <span className="acta-kicker">COMITÉ DE COMPETICIÓN · JORNADA {partido.jornada || "—"}</span>
+          <div className="acta-cabecera-acciones">
+            <a className="acta-enlace-clupik" href={hrefActa}>Ver acta del partido <span aria-hidden="true">→</span></a>
+          </div>
         </div>
         <p className="acta-fecha">Acuerdos publicados el {fechaDoc(documento.fecha)}</p>
         <div className="acta-marcador-grande">
@@ -39,14 +43,13 @@ export default function DetalleComite({ documento, partido, local, visitante, sa
             <strong>{visitante?.nombre || "Equipo visitante"}</strong>
           </div>
         </div>
+        <EditarComite documentoId={documento.id} />
       </header>
 
       <dl className="comite-datos">
-        <div class="comite-datos-superiores">
-          <div class="datos"><dt>Temporada</dt><dd>{partido.temporada?.nombre || "—"}</dd></div>
-          <div class="datos"><dt>Grupo</dt><dd>{partido.grupo?.nombre || "—"}</dd></div>
-          <div class="datos"><dt>Jornada</dt><dd>{partido.jornada || "—"}</dd></div>
-        </div>
+        <div><dt>Temporada</dt><dd>{partido.temporada?.nombre || "—"}</dd></div>
+        <div><dt>Grupo</dt><dd>{partido.grupo?.nombre || "—"}</dd></div>
+        <div><dt>Jornada</dt><dd>{partido.jornada || "—"}</dd></div>
         <div><dt>Fecha del partido</dt><dd>{fechaPartido(partido.fecha)}</dd></div>
         <div><dt>Árbitros</dt><dd>{arbitros}</dd></div>
         <div><dt>Cronometrador</dt><dd>{persona(partido.crono) || "—"}</dd></div>
@@ -66,7 +69,7 @@ export default function DetalleComite({ documento, partido, local, visitante, sa
                   ? "Entrenador"
                   : `Dorsal ${sancion.dorsal ?? "—"}`;
               return (
-                <article className="comite-sancion" key={sancion.id}>
+                <article className={`comite-sancion ${sancion.resolucion ? "resuelta" : "pendiente"}`} key={sancion.id}>
                   <div className="comite-sancion-persona">
                     <strong>{sancion.jugador?.nombre || equipo?.nombre || "Equipo"}</strong>
                     <span className="suave">{sancion.jugador ? `${equipo?.nombre || "Equipo"} · ` : ""}{detalle}</span>
@@ -75,7 +78,7 @@ export default function DetalleComite({ documento, partido, local, visitante, sa
                     <span>INCIDENCIA</span>
                     <p>{sancion.incidencia}</p>
                   </div>
-                  <div className={`comite-sancion-campo ${sancion.resolucion ? "" : "pendiente"}`}>
+                  <div className={`comite-sancion-campo resolucion ${sancion.resolucion ? "" : "pendiente"}`}>
                     <span>RESOLUCIÓN</span>
                     <p>{sancion.resolucion || "Pendiente de resolución"}</p>
                   </div>
@@ -91,7 +94,7 @@ export default function DetalleComite({ documento, partido, local, visitante, sa
           </div>
         )}
       </section>
-      <a className="boton-inicio acta-volver-final" href="/comite">← Volver</a>
+      <a className="boton-inicio acta-volver-final" href={volver}>← Volver</a>
     </>
   );
 }

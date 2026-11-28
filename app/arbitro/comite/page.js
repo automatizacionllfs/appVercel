@@ -1,7 +1,7 @@
 "use client";
 
-import "../../globals.css";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import "../../comite/comite.css";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import NavegacionArbitro from "../NavegacionArbitro";
 import { MADRID_TIME_ZONE, partesEnMadrid } from "../../lib/fecha-madrid";
@@ -114,6 +114,7 @@ export default function CrearComite() {
   const [anadiendo, setAnadiendo] = useState(false);
   const [editandoSancion, setEditandoSancion] = useState(null);
   const [fechaEdit, setFechaEdit] = useState("");
+  const autoAbierto = useRef(false);
 
   useEffect(() => {
     let activo = true;
@@ -174,6 +175,16 @@ export default function CrearComite() {
   }, []);
 
   useEffect(() => { if (acceso === "admin") cargar(); }, [acceso, cargar]);
+
+  // Si se llega desde el botón "Editar" público (?documento=ID), abre ese documento
+  useEffect(() => {
+    if (autoAbierto.current || !documentos.length) return;
+    autoAbierto.current = true;
+    const id = Number(new URLSearchParams(window.location.search).get("documento"));
+    const doc = documentos.find((d) => d.id === id);
+    if (doc) abrirDocumento(doc);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [documentos]);
 
   const partidoPorId = useMemo(() => new Map(partidos.map((p) => [p.id, p])), [partidos]);
   const partidosSinDocumento = useMemo(() => {
@@ -333,7 +344,7 @@ export default function CrearComite() {
   }
 
   return (
-    <main>
+    <main className="pagina-comite">
       <NavegacionArbitro />
       <h1>Crear Comité</h1>
       <p className="suave">Herramienta para administradores. Crea, edita y borra los documentos del Comité de Competición.</p>
@@ -382,7 +393,7 @@ export default function CrearComite() {
                     </span>
                   </div>
                   <div className="comite-admin-acciones">
-                    <a className="mini boton-inicio comite-boton-acta" href={`/comite/${doc.id}`}>Ver público</a>
+                    <a className="comite-ver-acta" href={`/comite/${doc.id}?desde=arbitro`}>Ver público</a>
                     <button type="button" className="mini" onClick={() => abrirDocumento(doc)}>{esAbierto ? "Cerrar" : "Editar"}</button>
                     <button type="button" className="mini peligro" disabled={guardando} onClick={() => eliminarDocumento(doc)}>Borrar</button>
                   </div>
@@ -411,7 +422,7 @@ export default function CrearComite() {
                         onSinFicha={(equipoId) => crearSinFicha(partido, equipoId)}
                       />
                     ) : (
-                      <div className="comite-sancion" key={sancion.id}>
+                      <div className={`comite-sancion ${sancion.resolucion ? "resuelta" : "pendiente"}`} key={sancion.id}>
                         <div className="comite-sancion-persona">
                           <strong>{sancion.jugador?.nombre || (sancion.equipo_id === partido.local_id ? partido.local?.nombre : partido.visitante?.nombre)}</strong>
                           <span className="suave">
@@ -419,7 +430,7 @@ export default function CrearComite() {
                           </span>
                         </div>
                         <div className="comite-sancion-campo"><span>INCIDENCIA</span><p>{sancion.incidencia}</p></div>
-                        <div className={`comite-sancion-campo ${sancion.resolucion ? "" : "pendiente"}`}>
+                        <div className={`comite-sancion-campo resolucion ${sancion.resolucion ? "" : "pendiente"}`}>
                           <span>RESOLUCIÓN</span><p>{sancion.resolucion || "Pendiente de resolución"}</p>
                         </div>
                         {sancion.articulos && <div className="comite-sancion-campo"><span>ARTÍCULOS APLICADOS</span><p>{sancion.articulos}</p></div>}
