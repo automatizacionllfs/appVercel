@@ -1,6 +1,7 @@
 import { createServiceDb, errorRespuesta } from "../../../lib/entrenador";
 import { nombrePersonalActa, NOMBRES_PERSONAL_ACTA } from "../../../lib/personal-acta";
 import { obtenerTokenClupik } from "../../../lib/clupik-auth";
+import { createClient } from "@supabase/supabase-js";
 
 export const dynamic = "force-dynamic";
 const API = "https://api.clupik.com";
@@ -63,15 +64,15 @@ export async function GET(request) {
 
     const [{ data: grupos, error: errorGrupos }, { data: equipos, error: errorEquipos },
       { data: partidos, error: errorPartidos }, estadios] = await Promise.all([
-      db.from("grupos").select("id,id_clupik,nombre").eq("temporada_id", temporada.id).order("nombre"),
-      db.from("equipos").select("id,id_clupik,nombre,grupo_id,escudo_url").eq("temporada_id", temporada.id).order("nombre"),
-      db.from("partidos")
-        .select("id,id_clupik,jornada,fecha,pabellon,arbitro1,arbitro2,crono,local_id,visitante_id,grupo_id,local:equipos!partidos_local_id_fkey(id,id_clupik,nombre,escudo_url),visitante:equipos!partidos_visitante_id_fkey(id,id_clupik,nombre,escudo_url),grupo:grupos(nombre)")
-        .eq("temporada_id", temporada.id)
-        .order("fecha", { ascending: true, nullsFirst: false })
-        .limit(1000),
-      cargarEstadios(CLUB_ID),
-    ]);
+        db.from("grupos").select("id,id_clupik,nombre").eq("temporada_id", temporada.id).order("nombre"),
+        db.from("equipos").select("id,id_clupik,nombre,grupo_id,escudo_url").eq("temporada_id", temporada.id).order("nombre"),
+        db.from("partidos")
+          .select("id,id_clupik,jornada,fecha,pabellon,arbitro1,arbitro2,crono,local_id,visitante_id,grupo_id,local:equipos!partidos_local_id_fkey(id,id_clupik,nombre,escudo_url),visitante:equipos!partidos_visitante_id_fkey(id,id_clupik,nombre,escudo_url),grupo:grupos(nombre)")
+          .eq("temporada_id", temporada.id)
+          .order("fecha", { ascending: true, nullsFirst: false })
+          .limit(1000),
+        cargarEstadios(CLUB_ID),
+      ]);
     if (errorGrupos) throw new Error(`No se pudieron cargar los grupos: ${errorGrupos.message}`);
     if (errorEquipos) throw new Error(`No se pudieron cargar los equipos: ${errorEquipos.message}`);
     if (errorPartidos) throw new Error(`No se pudieron cargar los partidos: ${errorPartidos.message}`);
@@ -95,7 +96,11 @@ export async function POST(request) {
   } catch {
     return Response.json({ error: "Solicitud no válida." }, { status: 400 });
   }
-
+  const tokenUsuario = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const dbUsuario = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY, {
+    global: { headers: { Authorization: `Bearer ${tokenUsuario}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
   const grupoId = String(body?.grupoId || "");
   const equipoLocalId = String(body?.equipoLocalId || "");
   const equipoVisitanteId = String(body?.equipoVisitanteId || "");
@@ -105,7 +110,7 @@ export async function POST(request) {
   const fechaConZona = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(fecha);
   const fechaMs = Date.parse(fecha);
   if (![grupoId, equipoLocalId, equipoVisitanteId, estadioId].every((id) => /^\d+$/.test(id)) ||
-      equipoLocalId === equipoVisitanteId) {
+    equipoLocalId === equipoVisitanteId) {
     return Response.json({ error: "Selecciona un grupo, un pabellón y dos equipos distintos." }, { status: 400 });
   }
   if (jornada !== null && (!Number.isInteger(jornada) || jornada < 1 || jornada > 99)) {
@@ -123,7 +128,7 @@ export async function POST(request) {
 
     const { CLUB_ID, CLUPIK_ORGANIZATION_ID } = process.env;
     if (!CLUB_ID || !/^\d+$/.test(CLUB_ID) ||
-        !CLUPIK_ORGANIZATION_ID || !/^\d+$/.test(CLUPIK_ORGANIZATION_ID)) {
+      !CLUPIK_ORGANIZATION_ID || !/^\d+$/.test(CLUPIK_ORGANIZATION_ID)) {
       throw new Error("Falta configurar CLUB_ID o CLUPIK_ORGANIZATION_ID en el servidor.");
     }
 
@@ -141,7 +146,7 @@ export async function POST(request) {
     if (errorGrupo) throw new Error(`No se pudo validar el grupo: ${errorGrupo.message}`);
     if (errorEquipos) throw new Error(`No se pudieron validar los equipos: ${errorEquipos.message}`);
     if (!grupo || equipos?.length !== 2 ||
-        equipos.some((equipo) => String(equipo.grupo_id) !== String(grupo.id))) {
+      equipos.some((equipo) => String(equipo.grupo_id) !== String(grupo.id))) {
       return Response.json({ error: "El grupo y los equipos deben pertenecer a la temporada activa." }, { status: 400 });
     }
 
@@ -192,7 +197,7 @@ export async function POST(request) {
 
     const equipoLocal = equipos.find((equipo) => String(equipo.id_clupik) === equipoLocalId);
     const equipoVisitante = equipos.find((equipo) => String(equipo.id_clupik) === equipoVisitanteId);
-    const { error: errorGuardarPartido } = await db.from("partidos").upsert({
+    const { error: errorGuardarPartido } = await dbUsuario.from("partidos").upsert({
       id_clupik: String(datosRespuesta.id),
       temporada_id: temporada.id,
       grupo_id: grupo.id,
