@@ -3869,6 +3869,14 @@ a.acta-partido:hover {
   color: #fff;
 }
 
+.acta-cabecera > .boton-editar-acta {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: fit-content;
+  margin: 16px 0 0 auto;
+}
+
 .acta-cabecera-superior {
   flex-wrap: wrap;
   align-items: flex-start;
