@@ -300,7 +300,7 @@ export default function LogArbitros() {
                   return (
                     <tr key={registro.id}>
                       <td>{fechaLegible(registro.creado_en)}</td>
-                      <td>{usuario?.nombre || (registro.usuario_id ? `Usuario #${registro.usuario_id}` : "Sin usuario identificado")}</td>
+                      <td>{usuario?.nombre || (registro.usuario_id ? `Usuario #${registro.usuario_id}` : "Sistema / sincronización")}</td>
                       <td>{accionLegible(registro)}</td>
                       <td>
                         {partidoId ? (
