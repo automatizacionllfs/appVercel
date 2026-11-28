@@ -80,6 +80,7 @@ export default function ComiteLista({ documentos }) {
                 Publicado el {fechaDoc(doc.fecha)} <span aria-hidden="true">·</span> Jornada {doc.jornada || "—"}
                 {doc.grupo ? <> <span aria-hidden="true">·</span> {doc.grupo}</> : null}
                 {doc.pendiente && <span className="acta-estado">Pendiente de resolución</span>}
+                {!doc.pendiente && doc.sanciones > 0 && <span className="acta-estado cerrada">Resuelto</span>}
               </span>
               <span className="acta-cruce">
                 <span className="acta-equipo">
@@ -92,10 +93,12 @@ export default function ComiteLista({ documentos }) {
                   {doc.visitante?.escudo_url && <img src={doc.visitante.escudo_url} alt="" width="34" height="34" />}
                 </span>
               </span>
-              <span className="acta-partido-pie">
+              <span className="acta-partido-pie comite-pie">
                 <span>{doc.sanciones ? `${doc.sanciones} ${doc.sanciones === 1 ? "sanción" : "sanciones"}` : "Sin sanciones"}</span>
-                <a className="comite-ver-acta" href={`/actas/${doc.partidoId}`}>Ver acta del partido</a>
-                <a className="acta-ver-cronologia" href={`/comite/${doc.id}`}>Ver documento <span aria-hidden="true">→</span></a>
+                <span className="comite-pie-botones">
+                  <a className="comite-ver-acta" href={`/actas/${doc.partidoId}`}>Ver acta del partido</a>
+                  <a className="acta-ver-cronologia" href={`/comite/${doc.id}`}>Ver documento <span aria-hidden="true">→</span></a>
+                </span>
               </span>
             </article>
           ))}
