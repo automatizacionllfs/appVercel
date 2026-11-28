@@ -53,12 +53,13 @@ export default function LogArbitros() {
   const [error, setError] = useState("");
   const [errorUsuarios, setErrorUsuarios] = useState("");
   const [errorPartidos, setErrorPartidos] = useState("");
-  const [desde, setDesde] = useFiltroSesion("log:desde", "");
-  const [hasta, setHasta] = useFiltroSesion("log:hasta", "");
-  const [filtroUsuario, setFiltroUsuario] = useFiltroSesion("log:usuario", "");
-  const [filtroAccion, setFiltroAccion] = useFiltroSesion("log:accion", "");
-  const [filtroPartido, setFiltroPartido] = useFiltroSesion("log:partido", "");
-  const [pagina, setPagina] = useFiltroSesion("log:pagina", 0);
+  const [desde, setDesde, desdeListo] = useFiltroSesion("log:desde", "");
+  const [hasta, setHasta, hastaListo] = useFiltroSesion("log:hasta", "");
+  const [filtroUsuario, setFiltroUsuario, usuarioListo] = useFiltroSesion("log:usuario", "");
+  const [filtroAccion, setFiltroAccion, accionListo] = useFiltroSesion("log:accion", "");
+  const [filtroPartido, setFiltroPartido, partidoListo] = useFiltroSesion("log:partido", "");
+  const [pagina, setPagina, paginaListo] = useFiltroSesion("log:pagina", 0);
+  const filtrosListos = desdeListo && hastaListo && usuarioListo && accionListo && partidoListo && paginaListo;
 
   useEffect(() => {
     let activo = true;
@@ -303,7 +304,7 @@ export default function LogArbitros() {
                       <td>{accionLegible(registro)}</td>
                       <td>
                         {partidoId ? (
-                          <a href={`/actas/${partidoId}?desde=log`}>Acta #{partidoId}</a>                        ) : (
+                          <a href={`/actas/${partidoId}?desde=log`}>Acta #{partidoId}</a>) : (
                           `Registro #${registro.fila_id ?? "—"}`
                         )}
                         <span className="log-tabla">{registro.tabla === "eventos" ? "Evento" : registro.tabla}</span>
