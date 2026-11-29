@@ -4778,7 +4778,9 @@ a.acta-partido:hover {
   .vista-movil:has(.alineacion-editor[open]) .cabecera-partido {
     position: static;
     backdrop-filter: none;
+    display: none;
   }
+  
 
   .mi-jugador-cabecera {
     gap: 14px;
