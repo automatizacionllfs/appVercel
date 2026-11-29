@@ -303,9 +303,9 @@ export default function LogArbitros() {
                       <td>{usuario?.nombre || (registro.usuario_id ? `Usuario #${registro.usuario_id}` : "Sistema / sincronización")}</td>
                       <td>{accionLegible(registro)}</td>
                       <td>
-                        {registro.tabla === "actas" ? (
-                          <a href={`/actas/${registro.fila_id}?desde=log`}>
-                            Acta #{registro.fila_id}
+                        {partidoId && registro.tabla !== "comite" ? (
+                          <a href={`/actas/${partidoId}?desde=log`}>
+                            Acta #{partidoId}
                           </a>
                         ) : registro.tabla === "comite" ? (
                           <a href={`/comite/${registro.fila_id}?desde=log`}>
