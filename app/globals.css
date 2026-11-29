@@ -1464,6 +1464,10 @@ body {
   .admin-pin-equipo button {
     grid-column: 1 / -1;
   }
+
+  .pestanas.alineacion-pestanas {
+    top: 168px;
+  }
 }
 
 main {
