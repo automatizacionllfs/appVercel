@@ -306,14 +306,13 @@ export default function LogArbitros() {
                   const usuario = usuarioPorId.get(String(registro.usuario_id));
                   const partidoId = partidoDe(registro);
                   const comiteId = comiteDe(registro);
-                  console.log("partidoId", partidoId, "comiteId", comiteId, "registro", registro);
                   return (
                     <tr key={registro.id}>
                       <td>{fechaLegible(registro.creado_en)}</td>
                       <td>{usuario?.nombre || (registro.usuario_id ? `Usuario #${registro.usuario_id}` : "Sistema / sincronización")}</td>
                       <td>{accionLegible(registro)}</td>
                       <td>
-                        {partidoId && registro.tabla !== "comite_sanciones" ? (
+                        {partidoId && registro.tabla !== "comite_sanciones" && registro.tabla !== "comite_documentos" ? (
                           <a href={`/actas/${partidoId}?desde=log`}>
                             Acta #{partidoId}
                           </a>
