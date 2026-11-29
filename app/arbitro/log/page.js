@@ -38,6 +38,8 @@ function comiteDe(registro) {
 function accionLegible(registro) {
   if (registro.tabla === "partidos" && registro.accion === "INSERT") return "Creación de partido";
   if (registro.tabla === "comite_sanciones" && registro.accion === "INSERT") return "Creación de comité";
+  if (registro.tabla === "comite_documentos" && registro.accion === "INSERT") return "Creación de comité";
+
   return ACCIONES[registro.accion] || registro.accion;
 }
 
@@ -312,7 +314,7 @@ export default function LogArbitros() {
                       <td>{usuario?.nombre || (registro.usuario_id ? `Usuario #${registro.usuario_id}` : "Sistema / sincronización")}</td>
                       <td>{accionLegible(registro)}</td>
                       <td>
-                        {partidoId && registro.tabla !== "comite" ? (
+                        {partidoId && registro.tabla !== "comite_sanciones" ? (
                           <a href={`/actas/${partidoId}?desde=log`}>
                             Acta #{partidoId}
                           </a>
