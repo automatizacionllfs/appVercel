@@ -1418,7 +1418,6 @@ body {
   transform: none;
 }
 
-
 @media (max-width: 600px) {
   .instalar-app {
     width: min(100% - 24px, 760px);
@@ -1466,7 +1465,7 @@ body {
   }
 
   .pestanas.alineacion-pestanas {
-    top: 168px;
+    top: 55px;
   }
 }
 
@@ -4775,12 +4774,17 @@ a.acta-partido:hover {
     font-size: 1rem;
   }
 
+  .vista-movil:has(.alineacion-editor[open]) .alineacion-editor > summary && p {
+    position: static;
+    backdrop-filter: none;
+  }
   .vista-movil:has(.alineacion-editor[open]) .cabecera-partido {
     position: static;
     backdrop-filter: none;
-    display: none;
   }
-  
+  .vista-movil:has(.alineacion-editor[open]) .navegacion-arbitro {
+    position: static;
+  }
 
   .mi-jugador-cabecera {
     gap: 14px;
