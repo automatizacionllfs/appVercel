@@ -304,7 +304,6 @@ export default function LogArbitros() {
                 ) : registros.length ? registros.map((registro) => {
                   const usuario = usuarioPorId.get(String(registro.usuario_id));
                   const partidoId = partidoDe(registro);
-                  const comiteId = comiteDe(registro);
                   return (
                     <tr key={registro.id}>
                       <td>{fechaLegible(registro.creado_en)}</td>
@@ -316,8 +315,8 @@ export default function LogArbitros() {
                             Acta #{partidoId}
                           </a>
                         ) : registro.tabla === "comite" ? (
-                          <a href={`/comite/${comiteId}?desde=log`}>
-                            Comité #{comiteId}
+                          <a href={`/comite/${registro.fila_id}?desde=log`}>
+                            Comité #{registro.fila_id}
                           </a>
                         ) : (
                           `Registro #${registro.fila_id ?? "—"}`
