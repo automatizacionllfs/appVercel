@@ -30,9 +30,8 @@ function partidoDe(registro) {
 }
 
 function comiteDe(registro) {
-  if (registro.tabla === "comite_sanciones") return registro.documento_id;
   const datos = registro.datos_despues || registro.datos_antes;
-  return datos?.documento_id || null;
+  return datos?.documento_id ?? null;
 }
 
 function accionLegible(registro) {
