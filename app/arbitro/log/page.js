@@ -30,14 +30,14 @@ function partidoDe(registro) {
 }
 
 function comiteDe(registro) {
-  if (registro.tabla === "comité") return registro.fila_id;
+  if (registro.tabla === "comite_sanciones") return registro.fila_id;
   const datos = registro.datos_despues || registro.datos_antes;
-  return datos?.comite_id || null;
+  return datos?.id || null;
 }
 
 function accionLegible(registro) {
   if (registro.tabla === "partidos" && registro.accion === "INSERT") return "Creación de partido";
-  if (registro.tabla === "comité" && registro.accion === "INSERT") return "Creación de comité";
+  if (registro.tabla === "comite_sanciones" && registro.accion === "INSERT") return "Creación de comité";
   return ACCIONES[registro.accion] || registro.accion;
 }
 
@@ -317,8 +317,8 @@ export default function LogArbitros() {
                             Acta #{partidoId}
                           </a>
                         ) : registro.tabla === "comite" ? (
-                          <a href={`/comite/${registro.fila_id}?desde=log`}>
-                            Comité #{registro.fila_id}
+                          <a href={`/comite/${comiteId}?desde=log`}>
+                            Comité #{comiteId}
                           </a>
                         ) : (
                           `Registro #${registro.fila_id ?? "—"}`
