@@ -305,7 +305,7 @@ export default function LogArbitros() {
                   const usuario = usuarioPorId.get(String(registro.usuario_id));
                   const partidoId = partidoDe(registro);
                   const comiteId = comiteDe(registro);
-                  echo("partidoId", partidoId, "comiteId", comiteId, "registro", registro);
+                  console.log("partidoId", partidoId, "comiteId", comiteId, "registro", registro);
                   return (
                     <tr key={registro.id}>
                       <td>{fechaLegible(registro.creado_en)}</td>
