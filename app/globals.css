@@ -3601,7 +3601,6 @@ main:has(.alineacion-editor[open]) .cabecera-partido {
 }
 
 .alineacion-editor > summary {
-  position: sticky;
   top: var(--alto-barra);
   z-index: 8;
   display: flex;
