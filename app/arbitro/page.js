@@ -89,7 +89,7 @@ export default function Arbitro() {
   const [filtroEstado, setFiltroEstado] = useFiltroSesion("arbitro:estado", "");
   const [desde, setDesde] = useFiltroSesion("arbitro:desde", () => fechaInput(process.env.FECHA_DESDE || "2026-09-01"));
   const [hasta, setHasta] = useFiltroSesion("arbitro:hasta", () => fechaInput(process.env.FECHA_HASTA || "2027-06-30"));
-  
+
   useEffect(() => {
     if (abierto) {
       window.scrollTo({ top: 0, left: 0, behavior: "auto" });
@@ -636,9 +636,9 @@ function Partido({ id, yo, volver, modo, cambiarModo }) {
       </div>
       <details className="alineacion-editor">
         <summary>Alineación del partido</summary>
-        <p className="suave">Ajusta los dorsales para este encuentro. Estos cambios no modifican la plantilla de Clupik.</p>
-        {!pl.length ? <p className="suave">No hay jugadores cargados para estos equipos.</p> : (
-          <>
+        <div className="alineacion-editor-fijo">
+          <p className="suave">Ajusta los dorsales para este encuentro. Estos cambios no modifican la plantilla de Clupik.</p>
+          {pl.length > 0 && (
             <div className="pestanas alineacion-pestanas" role="tablist" aria-label="Equipo de la alineación">
               {[[p.local_id, p.local.nombre], [p.visitante_id, p.visitante.nombre]].map(([equipoId, nombre]) => {
                 const jugadoresEquipo = pl.filter((fila) => fila.equipo_id === equipoId && !fila.entrenador);
@@ -657,52 +657,54 @@ function Partido({ id, yo, volver, modo, cambiarModo }) {
                 );
               })}
             </div>
-            <div className="alineacion-editor-equipo" role="tabpanel">
-              {!jugadoresActivos.length ? <p className="suave">No hay jugadores en la plantilla.</p> : jugadoresActivos.map((fila) => {
-                const bloqueado = !editable || guardandoAlineacion || fila.baja;
-                return (
-                  <div
-                    className={`alineacion-editor-jugador ${fila.jugo ? "activo" : "fuera"} ${bloqueado ? "bloqueado" : ""}`}
-                    key={fila.id}
-                  >
-                    <label className="alineacion-editor-seleccion">
-                      <input
-                        className="sr-only"
-                        type="checkbox"
-                        checked={Boolean(fila.jugo)}
-                        disabled={bloqueado}
-                        aria-label={`${fila.jugador.nombre} ha jugado el partido`}
-                        onChange={(event) => {
-                          const marcado = event.target.checked;
-                          setPl((filas) => filas.map((item) => item.id === fila.id ? { ...item, jugo: marcado } : item));
-                        }}
-                      />
-                      <span className="alineacion-editor-identidad">
-                        <AvatarJugador src={fila.foto} />
-                        <span>{fila.jugador.nombre}{fila.baja ? " (baja)" : ""}</span>
-                      </span>
-                    </label>
-                    <span className="alineacion-editor-dorsal">
-                      <span>Dorsal</span>
-                      <input
-                        type="number"
-                        min="0"
-                        max="99"
-                        step="1"
-                        aria-label={`Dorsal de ${fila.jugador.nombre} para este partido`}
-                        value={fila.dorsalPartido ?? ""}
-                        disabled={!editable || guardandoAlineacion || !fila.jugo}
-                        onChange={(event) => {
-                          const valor = event.target.value === "" ? null : Number(event.target.value);
-                          setPl((filas) => filas.map((item) => item.id === fila.id ? { ...item, dorsalPartido: valor } : item));
-                        }}
-                      />
+          )}
+        </div>
+        {!pl.length ? <p className="suave">No hay jugadores cargados para estos equipos.</p> : (
+          <div className="alineacion-editor-equipo" role="tabpanel">
+            {!jugadoresActivos.length ? <p className="suave">No hay jugadores en la plantilla.</p> : jugadoresActivos.map((fila) => {
+              const bloqueado = !editable || guardandoAlineacion || fila.baja;
+              return (
+                <div
+                  className={`alineacion-editor-jugador ${fila.jugo ? "activo" : "fuera"} ${bloqueado ? "bloqueado" : ""}`}
+                  key={fila.id}
+                >
+                  <label className="alineacion-editor-seleccion">
+                    <input
+                      className="sr-only"
+                      type="checkbox"
+                      checked={Boolean(fila.jugo)}
+                      disabled={bloqueado}
+                      aria-label={`${fila.jugador.nombre} ha jugado el partido`}
+                      onChange={(event) => {
+                        const marcado = event.target.checked;
+                        setPl((filas) => filas.map((item) => item.id === fila.id ? { ...item, jugo: marcado } : item));
+                      }}
+                    />
+                    <span className="alineacion-editor-identidad">
+                      <AvatarJugador src={fila.foto} />
+                      <span>{fila.jugador.nombre}{fila.baja ? " (baja)" : ""}</span>
                     </span>
-                  </div>
-                );
-              })}
-            </div>
-          </>
+                  </label>
+                  <span className="alineacion-editor-dorsal">
+                    <span>Dorsal</span>
+                    <input
+                      type="number"
+                      min="0"
+                      max="99"
+                      step="1"
+                      aria-label={`Dorsal de ${fila.jugador.nombre} para este partido`}
+                      value={fila.dorsalPartido ?? ""}
+                      disabled={!editable || guardandoAlineacion || !fila.jugo}
+                      onChange={(event) => {
+                        const valor = event.target.value === "" ? null : Number(event.target.value);
+                        setPl((filas) => filas.map((item) => item.id === fila.id ? { ...item, dorsalPartido: valor } : item));
+                      }}
+                    />
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         )}
         {editable && (
           <button type="button" className="mini" onClick={sinFichaAlineacion}>¿No aparece? Sin ficha</button>
@@ -711,7 +713,6 @@ function Partido({ id, yo, volver, modo, cambiarModo }) {
           <button className="primario" type="button" onClick={guardarAlineacion} disabled={guardandoAlineacion || !pl.length}>
             {guardandoAlineacion ? "Guardando…" : "Guardar alineación del partido"}
           </button>
-
         )}
         {msgAlineacion && <p aria-live="polite" className={msgAlineacion.startsWith("No se pudo") ? "error" : "mensaje-ok"}>{msgAlineacion}</p>}
       </details>
