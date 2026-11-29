@@ -4776,7 +4776,7 @@ a.acta-partido:hover {
 
   .vista-movil:has(.alineacion-editor[open]) .alineacion-editor > summary,
   .vista-movil:has(.alineacion-editor[open]) .alineacion-editor > p {
-    position: static;
+    position: sticky;
     backdrop-filter: none;
   }
   .vista-movil:has(.alineacion-editor[open]) .cabecera-partido {
