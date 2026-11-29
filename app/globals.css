@@ -3607,7 +3607,6 @@ main:has(.alineacion-editor[open]) .alineacion-editor > summary {
 }
 
 .alineacion-editor > summary {
-  position: sticky;
   top: var(--alto-barra);
   z-index: 8;
   display: flex;
