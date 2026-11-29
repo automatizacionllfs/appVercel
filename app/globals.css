@@ -3600,7 +3600,14 @@ main:has(.alineacion-editor[open]) .cabecera-partido {
   backdrop-filter: none;
 }
 
+main:has(.alineacion-editor[open]) .alineacion-editor > summary {
+  position: sticky;
+  top: var(--alto-barra);
+  z-index: 8;
+}
+
 .alineacion-editor > summary {
+  position: sticky;
   top: var(--alto-barra);
   z-index: 8;
   display: flex;

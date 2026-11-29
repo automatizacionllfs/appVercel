@@ -22,7 +22,7 @@ export const metadata = {
   },
 };
 export const viewport = { width: "device-width", initialScale: 1, themeColor: "#ffffff" };
-const VERSION = "6.2.22";
+const VERSION = "6.2.23";
 const FECHA_ACTUALIZACION = "29/11/2026";
 
 export default async function RootLayout({ children }) {
