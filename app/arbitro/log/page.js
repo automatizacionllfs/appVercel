@@ -316,7 +316,7 @@ export default function LogArbitros() {
                           <a href={`/actas/${partidoId}?desde=log`}>
                             Acta #{partidoId}
                           </a>
-                        ) : registro.tabla === "comite" ? (
+                        ) : registro.tabla === "comite_sanciones" ? (
                           <a href={`/comite/${comiteId}?desde=log`}>
                             Comité #{comiteId}
                           </a>
