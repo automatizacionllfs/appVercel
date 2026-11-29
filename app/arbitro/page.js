@@ -89,6 +89,12 @@ export default function Arbitro() {
   const [filtroEstado, setFiltroEstado] = useFiltroSesion("arbitro:estado", "");
   const [desde, setDesde] = useFiltroSesion("arbitro:desde", () => fechaInput(process.env.FECHA_DESDE || "2026-09-01"));
   const [hasta, setHasta] = useFiltroSesion("arbitro:hasta", () => fechaInput(process.env.FECHA_HASTA || "2027-06-30"));
+  
+  useEffect(() => {
+    if (abierto) {
+      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    }
+  }, [abierto]);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSesion(data.session));
