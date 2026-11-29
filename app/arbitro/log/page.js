@@ -303,11 +303,21 @@ export default function LogArbitros() {
                       <td>{usuario?.nombre || (registro.usuario_id ? `Usuario #${registro.usuario_id}` : "Sistema / sincronización")}</td>
                       <td>{accionLegible(registro)}</td>
                       <td>
-                        {partidoId ? (
-                          <a href={`/actas/${partidoId}?desde=log`}>Acta #{partidoId}</a>) : (
+                        {registro.tabla === "actas" ? (
+                          <a href={`/actas/${registro.fila_id}?desde=log`}>
+                            Acta #{registro.fila_id}
+                          </a>
+                        ) : registro.tabla === "comite" ? (
+                          <a href={`/comite/${registro.fila_id}?desde=log`}>
+                            Comité #{registro.fila_id}
+                          </a>
+                        ) : (
                           `Registro #${registro.fila_id ?? "—"}`
                         )}
-                        <span className="log-tabla">{registro.tabla === "eventos" ? "Evento" : registro.tabla}</span>
+
+                        <span className="log-tabla">
+                          {registro.tabla === "eventos" ? "Evento" : registro.tabla}
+                        </span>
                       </td>
                       <td>
                         <details className="log-cambios">
