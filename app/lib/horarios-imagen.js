@@ -149,7 +149,7 @@ function dibujarTemporada(contexto, x, y, anio) {
 function textoPeriodo(fechas) {
   const validas = fechas.filter(Boolean).sort((a, b) => a - b);
   if (!validas.length) return "HORARIOS DE LOS PARTIDOS";
-const opcionesMes = { timeZone: "UTC", month: "long" };
+  const opcionesMes = { timeZone: "UTC", month: "long" };
   const primera = validas[0];
   const ultima = validas[validas.length - 1];
   const mesPrimero = new Intl.DateTimeFormat("es-ES", opcionesMes)
@@ -158,7 +158,10 @@ const opcionesMes = { timeZone: "UTC", month: "long" };
   const mesUltimo = new Intl.DateTimeFormat("es-ES", opcionesMes)
     .format(ultima)
     .toLocaleUpperCase("es");
-  if (primera.getUTCFullYear() === ultima.getUTCFullYear() && primera.getUTCMonth() === ultima.getUTCMonth()) {
+  if (
+    primera.getUTCFullYear() === ultima.getUTCFullYear() &&
+    primera.getUTCMonth() === ultima.getUTCMonth()
+  ) {
     return `DEL ${primera.getUTCDate()} AL ${ultima.getUTCDate()} DE ${mesUltimo} DE ${ultima.getUTCFullYear()}`;
   }
   const primeraParte = `${primera.getUTCDate()} DE ${mesPrimero} DE ${primera.getUTCFullYear()}`;
@@ -175,8 +178,15 @@ export async function generarImagenHorarios(partidos) {
   const imagenes = await Promise.all(
     [ayuntamiento, llfs, alcomarMeycagesal, cesportGen].map(cargarImagen),
   );
-  const filas = partidos.map((partido) => ({ ...partido, ...fechaPartido(partido.fecha), instante: partido.fecha }))
-  .sort((a, b) => (Date.parse(a.instante) || 0) - (Date.parse(b.instante) || 0));
+  const filas = partidos
+    .map((partido) => ({
+      ...partido,
+      ...fechaPartido(partido.fecha),
+      instante: partido.fecha,
+    }))
+    .sort(
+      (a, b) => (Date.parse(a.instante) || 0) - (Date.parse(b.instante) || 0),
+    );
   const canvas = document.createElement("canvas");
   canvas.width = ANCHO * ESCALA_EXPORTACION;
   canvas.height = ALTO * ESCALA_EXPORTACION;
@@ -277,7 +287,7 @@ export async function generarImagenHorarios(partidos) {
   contexto.lineWidth = 2;
   contexto.stroke();
   contexto.restore();
-  contexto.fillStyle = P.rojo;
+  contexto.fillStyle = P.oro;
   contexto.fillRect(tablaX, tablaY, tablaW, headerH);
   const columnas = [
     { titulo: "DÍA", ancho: 145, valor: (partido) => partido.dia },
@@ -314,7 +324,7 @@ export async function generarImagenHorarios(partidos) {
   let columnaX = tablaX;
   contexto.textAlign = "center";
   contexto.textBaseline = "middle";
-  contexto.fillStyle = BLANCO;
+  contexto.fillStyle = P.tinta;
   contexto.font = "800 21px Arial, sans-serif";
   for (const columna of columnas) {
     contexto.fillText(
@@ -355,9 +365,10 @@ export async function generarImagenHorarios(partidos) {
       columnaX += columna.ancho;
     });
   });
-  contexto.strokeStyle = "rgba(255,255,255,.85)";
+  contexto.strokeStyle = "rgba(11,31,63,.28)";
   contexto.lineWidth = 1.5;
-  contexto.strokeRect(tablaX, tablaY, tablaW, headerH);
+  contexto.fillStyle = P.azul;
+  contexto.fillRect(tablaX, tablaY + headerH - 3, tablaW, 3);
   columnaX = tablaX;
   for (const columna of columnas.slice(0, -1)) {
     columnaX += columna.ancho;
@@ -378,9 +389,11 @@ export async function generarImagenHorarios(partidos) {
     530,
     110,
   );
-const ref = filas.find((fila) => fila.fecha)?.fecha ?? new Date();
-const anioTemporada = ref.getUTCMonth() >= 7 ? ref.getUTCFullYear() : ref.getUTCFullYear() - 1;
-dibujarTemporada(contexto, 675, pieY - 2, anioTemporada);  dibujarImagenAjustada(contexto, logoCesportGen, 1015, pieY - 32, 550, 138);
+  const ref = filas.find((fila) => fila.fecha)?.fecha ?? new Date();
+  const anioTemporada =
+    ref.getUTCMonth() >= 7 ? ref.getUTCFullYear() : ref.getUTCFullYear() - 1;
+  dibujarTemporada(contexto, 675, pieY - 2, anioTemporada);
+  dibujarImagenAjustada(contexto, logoCesportGen, 1015, pieY - 32, 550, 138);
 
   const blob = await new Promise((resolve, reject) => {
     canvas.toBlob(
