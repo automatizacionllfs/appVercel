@@ -346,7 +346,7 @@ export async function generarImagenHorarios(partidos) {
         columnaIndice === 0
           ? BLANCO
           : columna.titulo === "HORA"
-            ? P.rojoTexto
+            ? P.tinta
             : P.tinta;
       const tamanoTexto = Math.min(23, rowH * 0.48);
       contexto.font = `800 ${tamanoTexto}px Arial, sans-serif`;
