@@ -3,6 +3,7 @@ import Cabecera from "./Cabecera";
 import InstalarApp from "./InstalarApp";
 import AvisoBaseDatos from "./AvisoBaseDatos";
 import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 // ...metadata, viewport, VERSION, FECHA_ACTUALIZACION sin cambios...
 
 
@@ -36,6 +37,7 @@ export default async function RootLayout({ children }) {
         {children}
         <footer className="pie">Versión {VERSION} · Actualizado el {FECHA_ACTUALIZACION}</footer>
         <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );
