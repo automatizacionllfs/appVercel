@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import Navegacion from "./Navegacion";
 
 const UMBRAL_COMPACTAR = 80;
@@ -74,9 +75,9 @@ export default function Cabecera() {
       >
         <div className="site-header-barra">
           <div className="site-brand-caja">
-            <a className="site-brand" href="/" aria-label="LLFS Puerto Real, inicio">
+            <Link className="site-brand" href="/" aria-label="LLFS Puerto Real, inicio">
               <Image src="/logo-llfs.png" alt="LLFS Puerto Real" width={216} height={113} priority />
-            </a>
+            </Link>
           </div>
           <button
             type="button"

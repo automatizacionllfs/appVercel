@@ -1,6 +1,7 @@
 "use client";
 
 import AvatarJugador from "../AvatarJugador";
+import Link from "next/link";
 import { guardarMiEquipo, guardarMiJugador, useMiEquipo, useMiJugador } from "../lib/mi-equipo";
 
 export default function MiJugador({ equipos, plantilla }) {
@@ -66,9 +67,9 @@ export default function MiJugador({ equipos, plantilla }) {
             <a className="mi-jugador-enlace" href={`/estadisticas?equipo=${equipo.id}`}>
               <span>Estadísticas de mi equipo</span><span aria-hidden="true">→</span>
             </a>
-            <a className="mi-jugador-enlace" href="/actas">
+            <Link className="mi-jugador-enlace" href="/actas">
               <span>Mis actas</span><span aria-hidden="true">→</span>
-            </a>
+            </Link>
           </nav>
 
           <button type="button" className="mi-jugador-cambiar" onClick={() => guardarMiJugador("")}>

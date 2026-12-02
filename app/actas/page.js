@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import Link from "next/link";
 import InfoDatosPublicos from "../InfoDatosPublicos";
 import ActasLista from "./ActasLista";
 
@@ -92,7 +93,7 @@ export default async function ActasDigitales() {
       ) : (
         <ActasLista partidos={partidosConActa} />
       )}
-      <a className="boton-inicio" href="/">← Volver al inicio</a>
+      <Link className="boton-inicio" href="/">← Volver al inicio</Link>
     </main>
   );
 }

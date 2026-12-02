@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import Link from "next/link";
 import InfoDatosPublicos from "../InfoDatosPublicos";
 import ComiteLista from "./ComiteLista";
 
@@ -57,7 +58,7 @@ export default async function Comite() {
       ) : (
         <ComiteLista documentos={documentos} />
       )}
-      <a className="boton-inicio" href="/">← Volver al inicio</a>
+      <Link className="boton-inicio" href="/">← Volver al inicio</Link>
     </main>
   );
 }

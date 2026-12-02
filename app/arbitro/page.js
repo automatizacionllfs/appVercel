@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, useCallback, useRef, useId } from "react";
 import { createClient } from "@supabase/supabase-js";
+import Link from "next/link";
 import AvatarJugador from "../AvatarJugador";
 import NavegacionArbitro from "./NavegacionArbitro";
 import { useFiltroSesion } from "../lib/filtros-sesion";
@@ -225,12 +226,12 @@ export default function Arbitro() {
       <h1>Acceso de árbitros</h1>
       <button className="primario" onClick={entrar}>Entrar con Google</button>
       <p>
-        <a className="boton-inicio" href="/" aria-label="Volver al inicio">
+        <Link className="boton-inicio" href="/" aria-label="Volver al inicio">
           <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none">
             <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
           </svg>
           Volver al inicio
-        </a>
+        </Link>
       </p>
     </main>
   );

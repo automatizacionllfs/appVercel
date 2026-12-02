@@ -216,7 +216,7 @@ export default function DetalleActa({ partido, local, visitante, alineacionLocal
             <li className={`acta-evento acta-evento-${item.evento.tipo}`} key={item.evento.id}>
               <span className="acta-tiempo">
                 {item.evento.parte === 1 ? "1ª" : "2ª"} PARTE
-                <strong>{reloj(duracionParte - Number(item.evento.restante_seg))}'</strong>
+                <strong>{reloj(duracionParte - Number(item.evento.restante_seg))}&apos;</strong>
               </span>
               {iconoEvento(item.evento.tipo, item.evento.segundaAmarilla)}
               <div className="acta-evento-detalle">
