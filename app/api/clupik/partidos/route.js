@@ -67,7 +67,7 @@ export async function GET(request) {
         db.from("grupos").select("id,id_clupik,nombre").eq("temporada_id", temporada.id).order("nombre"),
         db.from("equipos").select("id,id_clupik,nombre,grupo_id,escudo_url").eq("temporada_id", temporada.id).order("nombre"),
         db.from("partidos")
-          .select("id,id_clupik,jornada,fecha,pabellon,arbitro1,arbitro2,crono,local_id,visitante_id,grupo_id,local:equipos!partidos_local_id_fkey(id,id_clupik,nombre,escudo_url),visitante:equipos!partidos_visitante_id_fkey(id,id_clupik,nombre,escudo_url),grupo:grupos(nombre)")
+          .select("id,id_clupik,jornada,fecha,estado,goles_local_clupik,goles_visitante_clupik,pabellon,arbitro1,arbitro2,crono,local_id,visitante_id,grupo_id,local:equipos!partidos_local_id_fkey(id,id_clupik,nombre,escudo_url),visitante:equipos!partidos_visitante_id_fkey(id,id_clupik,nombre,escudo_url),grupo:grupos(nombre)")
           .eq("temporada_id", temporada.id)
           .order("fecha", { ascending: true, nullsFirst: false })
           .limit(1000),
@@ -218,6 +218,79 @@ export async function POST(request) {
     }
 
     return Response.json({ partido: { ...datosRespuesta, stadiumId: estadioId, stadium: { name: estadio.nombre } } }, { status: 201 });
+  } catch (error) {
+    return errorRespuesta(error);
+  }
+}
+
+export async function DELETE(request) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "Solicitud no válida." }, { status: 400 });
+  }
+  const partidoId = String(body?.partidoId || "");
+  if (!/^\d+$/.test(partidoId)) {
+    return Response.json({ error: "El identificador del partido no es válido." }, { status: 400 });
+  }
+
+  try {
+    const db = createServiceDb();
+    if (!(await administrador(request, db))) {
+      return Response.json({ error: "Se requiere una cuenta de administrador." }, { status: 403 });
+    }
+
+    const { data: partido, error: errorPartido } = await db.from("partidos")
+      .select("id,id_clupik,fecha,estado,goles_local_clupik,goles_visitante_clupik")
+      .eq("id_clupik", partidoId)
+      .maybeSingle();
+    if (errorPartido) throw new Error(`No se pudo validar el partido: ${errorPartido.message}`);
+    if (!partido) return Response.json({ error: "El partido no existe en la aplicación." }, { status: 404 });
+
+    const fechaPartido = Date.parse(partido.fecha);
+    if (!Number.isFinite(fechaPartido) || fechaPartido <= Date.now() ||
+        partido.goles_local_clupik != null || partido.goles_visitante_clupik != null ||
+        partido.estado !== "programado") {
+      return Response.json({ error: "Solo se pueden borrar partidos futuros aún no disputados." }, { status: 409 });
+    }
+
+    const referencias = await Promise.all([
+      db.from("eventos").select("id").eq("partido_id", partido.id).limit(1),
+      db.from("mvp").select("id").eq("partido_id", partido.id).limit(1),
+      db.from("inscripciones_acta").select("id").eq("partido_id", partido.id).limit(1),
+      db.from("alineacion_acta").select("partido_id").eq("partido_id", partido.id).limit(1),
+      db.from("comite_documentos").select("id").eq("partido_id", partido.id).limit(1),
+    ]);
+    const errorReferencia = referencias.find((resultado) => resultado.error);
+    if (errorReferencia) throw new Error(`No se pudo comprobar el historial del partido: ${errorReferencia.error.message}`);
+    if (referencias.some((resultado) => resultado.data?.length)) {
+      return Response.json({ error: "No se puede borrar un partido que ya tiene acta o historial asociado." }, { status: 409 });
+    }
+
+    const tokenClupik = await obtenerTokenClupik();
+    const respuesta = await fetch(`${API}/games/${partidoId}`, {
+      method: "DELETE",
+      headers: { Accept: "application/json", Authorization: tokenClupik },
+      cache: "no-store",
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!respuesta.ok) {
+      throw new Error(`Clupik respondió HTTP ${respuesta.status} al borrar el partido.`);
+    }
+
+    const { data: partidoBorrado, error: errorBorrar } = await db.from("partidos")
+      .delete()
+      .eq("id", partido.id)
+      .select("id");
+    if (errorBorrar) {
+      throw new Error(`Clupik borró el partido, pero no se pudo quitar de la aplicación: ${errorBorrar.message}`);
+    }
+    if (!partidoBorrado?.length) {
+      throw new Error("Clupik borró el partido, pero no se pudo quitar de la aplicación.");
+    }
+
+    return Response.json({ ok: true });
   } catch (error) {
     return errorRespuesta(error);
   }

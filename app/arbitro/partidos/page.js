@@ -31,6 +31,12 @@ const asignado = (partido) => Boolean(partido.arbitro1 && partido.arbitro2 && pa
 const numeroArbitros = (partido) => asignado(partido)
   ? [partido.arbitro1, partido.arbitro2].filter((nombre) => !sinArbitro(nombre)).length
   : "-";
+const sePuedeBorrar = (partido) => {
+  const fechaPartido = Date.parse(partido.fecha);
+  return Number.isFinite(fechaPartido) && fechaPartido > Date.now() &&
+    partido.goles_local_clupik == null && partido.goles_visitante_clupik == null &&
+    partido.estado === "programado";
+};
 
 export default function PruebaCrearPartido() {
   const [sesion, setSesion] = useState(undefined);
@@ -52,6 +58,7 @@ export default function PruebaCrearPartido() {
   const [asignacion, setAsignacion] = useState({ arbitro1Id: "", arbitro2Id: "", cronoId: "" });
   const [cargando, setCargando] = useState(true);
   const [enviando, setEnviando] = useState(false);
+  const [partidoBorrando, setPartidoBorrando] = useState(null);
   const [descargando, setDescargando] = useState(false);
   const [guardandoAsignacion, setGuardandoAsignacion] = useState(false);
   const [descargandoHorarios, setDescargandoHorarios] = useState(false);
@@ -185,6 +192,33 @@ export default function PruebaCrearPartido() {
       setError(fallo.message);
     } finally {
       setEnviando(false);
+    }
+  }
+
+  async function borrarPartido(partido) {
+    const nombre = `${partido.local?.nombre || "Local"} – ${partido.visitante?.nombre || "Visitante"}`;
+    if (!window.confirm(`¿Borrar definitivamente «${nombre}» de Clupik y de la aplicación? No se puede deshacer.`)) return;
+    setError("");
+    setAviso("");
+    setPartidoBorrando(String(partido.id_clupik));
+    try {
+      const respuesta = await fetch("/api/clupik/partidos", {
+        method: "DELETE",
+        headers: {
+          Authorization: `${sesion.access_token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ partidoId: partido.id_clupik }),
+      });
+      const datos = await respuesta.json();
+      if (!respuesta.ok) throw new Error(datos.error || `No se pudo borrar el partido (HTTP ${respuesta.status}).`);
+      setPartidos((actuales) => actuales.filter((item) => item.id !== partido.id));
+      setPartidosSeleccionados((actuales) => actuales.filter((id) => id !== partido.id));
+      setAviso("Partido borrado de Clupik y de la aplicación.");
+    } catch (fallo) {
+      setError(fallo instanceof Error ? fallo.message : "No se pudo borrar el partido.");
+    } finally {
+      setPartidoBorrando(null);
     }
   }
 
@@ -413,25 +447,38 @@ export default function PruebaCrearPartido() {
                   const seleccionado = partidosSeleccionados.includes(partido.id);
                   const conArbitros = asignado(partido);
                   return (
-                    <label className="clupik-partido-fila" key={partido.id}>
-                      <input
-                        type="checkbox"
-                        checked={seleccionado}
-                        disabled={!seleccionado && partidosSeleccionados.length >= 12}
-                        onChange={() => alternarSeleccion(partido.id)}
-                      />
-                      <span>
-                        <strong>{partido.local?.nombre || "Local"} – {partido.visitante?.nombre || "Visitante"}</strong>
-                        <span>{partido.grupo?.nombre || "Grupo —"} · Jornada {partido.jornada || "—"} · {fechaLegible(partido.fecha)}</span>
-                        <span>{partido.pabellon || "Pabellón no disponible"}</span>
-                        <span className="estado-partido">
-                          <i className={`semaforo-luz ${conArbitros ? "completo" : "incompleto"}`} />
-                          {conArbitros
-                            ? `Árbitros asignados · ${partido.arbitro1} / ${partido.arbitro2} · Crono: ${partido.crono}`
-                            : "Sin árbitros asignados"}
+                    <div className="clupik-partido-item" key={partido.id}>
+                      <label className="clupik-partido-fila">
+                        <input
+                          type="checkbox"
+                          checked={seleccionado}
+                          disabled={!seleccionado && partidosSeleccionados.length >= 12}
+                          onChange={() => alternarSeleccion(partido.id)}
+                        />
+                        <span>
+                          <strong>{partido.local?.nombre || "Local"} – {partido.visitante?.nombre || "Visitante"}</strong>
+                          <span>{partido.grupo?.nombre || "Grupo —"} · Jornada {partido.jornada || "—"} · {fechaLegible(partido.fecha)}</span>
+                          <span>{partido.pabellon || "Pabellón no disponible"}</span>
+                          <span className="estado-partido">
+                            <i className={`semaforo-luz ${conArbitros ? "completo" : "incompleto"}`} />
+                            {conArbitros
+                              ? `Árbitros asignados · ${partido.arbitro1} / ${partido.arbitro2} · Crono: ${partido.crono}`
+                              : "Sin árbitros asignados"}
+                          </span>
                         </span>
-                      </span>
-                    </label>
+                      </label>
+                      {sePuedeBorrar(partido) && (
+                        <button
+                          type="button"
+                          className="mini peligro clupik-partido-borrar"
+                          aria-label={`Borrar partido ${partido.local?.nombre || "Local"} contra ${partido.visitante?.nombre || "Visitante"}`}
+                          disabled={partidoBorrando !== null || ocupado || enviando || descargandoHorarios}
+                          onClick={() => borrarPartido(partido)}
+                        >
+                          {partidoBorrando === String(partido.id_clupik) ? "Borrando…" : "Borrar"}
+                        </button>
+                      )}
+                    </div>
                   );
                 })}
               </div>

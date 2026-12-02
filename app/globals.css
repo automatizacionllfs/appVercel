@@ -4015,15 +4015,26 @@ main:has(.alineacion-editor[open]) .alineacion-editor > summary {
   overflow: auto;
 }
 
+.clupik-partido-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .clupik-partido-fila {
   display: flex;
   align-items: center;
+  flex: 1;
   gap: 12px;
   padding: 11px 12px;
   border: 1px solid var(--borde);
   border-radius: 11px;
   background: #fff;
   cursor: pointer;
+}
+
+.clupik-partido-borrar {
+  flex: 0 0 auto;
 }
 
 .clupik-partido-fila:has(input:checked) {
