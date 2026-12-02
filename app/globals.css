@@ -4090,7 +4090,7 @@ main:has(.alineacion-editor[open]) .alineacion-editor > summary {
 .clupik-partido-accion-horarios {
   border-color: var(--amarilla);
   background: var(--amarilla);
-  color: var(--tinta);
+  color: #fff;
   font-weight: 750;
 }
 
