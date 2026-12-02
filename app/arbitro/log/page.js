@@ -31,7 +31,8 @@ function partidoDe(registro) {
 
 function comiteDe(registro) {
   const datos = registro.datos_despues || registro.datos_antes;
-  return datos?.documento_id ?? null;
+  return datos?.documento_id
+    ?? (registro.tabla === "comite_documentos" ? datos?.id ?? registro.fila_id : null);
 }
 
 function accionLegible(registro) {
@@ -66,8 +67,10 @@ export default function LogArbitros() {
   const [filtroUsuario, setFiltroUsuario, usuarioListo] = useFiltroSesion("log:usuario", "");
   const [filtroAccion, setFiltroAccion, accionListo] = useFiltroSesion("log:accion", "");
   const [filtroPartido, setFiltroPartido, partidoListo] = useFiltroSesion("log:partido", "");
+  const [filtroTipo, setFiltroTipo, tipoListo] = useFiltroSesion("log:tipo", "todos");
   const [pagina, setPagina, paginaListo] = useFiltroSesion("log:pagina", 0);
-  const filtrosListos = desdeListo && hastaListo && usuarioListo && accionListo && partidoListo && paginaListo;
+  const filtrosListos = desdeListo && hastaListo && usuarioListo && accionListo
+    && partidoListo && tipoListo && paginaListo;
 
   useEffect(() => {
     let activo = true;
@@ -163,6 +166,24 @@ export default function LogArbitros() {
     async function cargar() {
       setCargando(true);
       setError("");
+
+      let documentosIds = [];
+      if (filtroPartido) {
+        const { data: documentos, error: errorDocumentos } = await supabase
+          .from("comite_documentos")
+          .select("id")
+          .eq("partido_id", filtroPartido);
+        if (!activo) return;
+        if (errorDocumentos) {
+          setError(`No se pudieron cargar los documentos del Comité: ${errorDocumentos.message}`);
+          setRegistros([]);
+          setTotal(0);
+          setCargando(false);
+          return;
+        }
+        documentosIds = (documentos || []).map((documento) => String(documento.id));
+      }
+
       let consulta = supabase.from("auditoria")
         .select("id,tabla,fila_id,accion,datos_antes,datos_despues,usuario_id,creado_en", { count: "exact" })
         .order("creado_en", { ascending: false })
@@ -173,10 +194,21 @@ export default function LogArbitros() {
       if (hasta) consulta = consulta.lt("creado_en", inicioDiaSiguiente(hasta));
       if (filtroUsuario) consulta = consulta.eq("usuario_id", filtroUsuario);
       if (filtroAccion) consulta = consulta.eq("accion", filtroAccion);
+      if (filtroTipo === "actas") consulta = consulta.in("tabla", ["partidos", "eventos"]);
+      if (filtroTipo === "comite") {
+        consulta = consulta.in("tabla", ["comite_documentos", "comite_sanciones"]);
+      }
       if (filtroPartido) {
-        consulta = consulta.or(
-          `and(tabla.eq.partidos,fila_id.eq.${filtroPartido}),datos_despues->>partido_id.eq.${filtroPartido},datos_antes->>partido_id.eq.${filtroPartido}`,
-        );
+        const condicionesPartido = [
+          `and(tabla.eq.partidos,fila_id.eq.${filtroPartido})`,
+          `datos_despues->>partido_id.eq.${filtroPartido}`,
+          `datos_antes->>partido_id.eq.${filtroPartido}`,
+          ...documentosIds.flatMap((id) => [
+            `and(tabla.eq.comite_sanciones,datos_despues->>documento_id.eq.${id})`,
+            `and(tabla.eq.comite_sanciones,datos_antes->>documento_id.eq.${id})`,
+          ]),
+        ];
+        consulta = consulta.or(condicionesPartido.join(","));
       }
 
       const { data, count, error: errorLog } = await consulta;
@@ -194,7 +226,7 @@ export default function LogArbitros() {
 
     cargar();
     return () => { activo = false; };
-  }, [acceso, filtrosListos, desde, hasta, filtroUsuario, filtroAccion, filtroPartido, pagina]);
+  }, [acceso, filtrosListos, desde, hasta, filtroUsuario, filtroAccion, filtroPartido, filtroTipo, pagina]);
 
   async function entrar() {
     const { error: errorAcceso } = await supabase.auth.signInWithOAuth({
@@ -210,6 +242,7 @@ export default function LogArbitros() {
     setFiltroUsuario("");
     setFiltroAccion("");
     setFiltroPartido("");
+    setFiltroTipo("todos");
     setPagina(0);
   }
 
@@ -258,6 +291,14 @@ export default function LogArbitros() {
               <select value={filtroAccion} onChange={(evento) => { setFiltroAccion(evento.target.value); setPagina(0); }}>
                 <option value="">Todas</option>
                 {Object.entries(ACCIONES).map(([valor, texto]) => <option value={valor} key={valor}>{texto}</option>)}
+              </select>
+            </label>
+            <label>
+              Tipo
+              <select value={filtroTipo} onChange={(evento) => { setFiltroTipo(evento.target.value); setPagina(0); }}>
+                <option value="todos">Todos</option>
+                <option value="actas">Actas</option>
+                <option value="comite">Comité</option>
               </select>
             </label>
             <label>
