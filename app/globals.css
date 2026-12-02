@@ -4079,6 +4079,26 @@ main:has(.alineacion-editor[open]) .alineacion-editor > summary {
   font-weight: 700;
 }
 
+.clupik-partido-accion {
+  width: 180px;
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+
+.clupik-partido-accion-horarios {
+  border-color: var(--amarilla);
+  background: var(--amarilla);
+  color: var(--tinta);
+  font-weight: 750;
+}
+
+.clupik-partido-accion-horarios:hover {
+  border-color: #c99b12;
+  background: #c99b12;
+}
+
 .clupik-modal-fondo {
   position: fixed;
   z-index: 100;

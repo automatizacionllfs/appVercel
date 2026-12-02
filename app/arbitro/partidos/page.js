@@ -486,10 +486,10 @@ export default function PruebaCrearPartido() {
             {partidosSeleccionados.length > 0 && (
               <div className="clupik-partidos-acciones">
                 <span>{partidosSeleccionados.length} seleccionados</span>
-                <button type="button" className="mini" onClick={descargarHorarios} disabled={descargandoHorarios}>
+                <button type="button" className="clupik-partido-accion clupik-partido-accion-horarios" onClick={descargarHorarios} disabled={descargandoHorarios}>
                   {descargandoHorarios ? "Preparando horarios…" : "Descargar horarios"}
                 </button>
-                <button type="button" className="primario" onClick={abrirAsignacion}>
+                <button type="button" className="primario clupik-partido-accion" onClick={abrirAsignacion}>
                   Asignar árbitros
                 </button>
               </div>
