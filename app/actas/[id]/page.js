@@ -86,6 +86,7 @@ export default async function PaginaDetalleActa({ params, searchParams }) {
     mvpPorEquipo.set(equipoId, jugador ? { ...jugador, foto } : null);
   });
   const ORIGENES_ACTA = {
+    comite: "/comite",
     log: "/arbitro/log",
     "sin-ficha": "/arbitro/sin-ficha",
   };

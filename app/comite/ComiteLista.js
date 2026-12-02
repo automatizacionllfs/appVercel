@@ -96,7 +96,7 @@ export default function ComiteLista({ documentos }) {
               <span className="acta-partido-pie comite-pie">
                 <span>{doc.sanciones ? `${doc.sanciones} ${doc.sanciones === 1 ? "sanción" : "sanciones"}` : "Sin sanciones"}</span>
                 <span className="comite-pie-botones">
-                  <a className="comite-ver-acta" href={`/actas/${doc.partidoId}`}>Ver acta del partido</a>
+                  <a className="comite-ver-acta" href={`/actas/${doc.partidoId}?desde=comite`}>Ver acta del partido</a>
                   <a className="acta-ver-cronologia" href={`/comite/${doc.id}`}>Ver documento <span aria-hidden="true">→</span></a>
                 </span>
               </span>
