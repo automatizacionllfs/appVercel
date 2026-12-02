@@ -85,6 +85,7 @@ create table plantilla (
   jugador_id bigint not null references jugadores(id),
   dorsal     int,
   baja       boolean not null default false,   -- dorsal -1 en Clupik
+  entrenador boolean not null default false,
   unique (equipo_id, jugador_id)
 );
 
@@ -104,7 +105,10 @@ create table partidos (
   arbitro_id              bigint references usuarios(id),   -- asignacion interna
   estado                  estado_partido not null default 'programado',
   cerrado_por             bigint references usuarios(id),
-  cerrado_en              timestamptz
+  cerrado_en              timestamptz,
+  arbitro1                text,
+  arbitro2                text,
+  crono                   text
 );
 
 -- ---------- EVENTOS (goles y tarjetas) ----------
@@ -150,9 +154,34 @@ create table alineacion_acta (
   image_id text,
   dorsal int check (dorsal is null or dorsal between 0 and 99),
   orden int not null default 0,
+  entrenador boolean not null default false,
   primary key (partido_id, jugador_id)
 );
 create index on alineacion_acta (partido_id, equipo_id, orden);
+
+-- Documentos y sanciones del Comité de Competición.
+create table comite_documentos (
+  id bigint generated always as identity primary key,
+  partido_id bigint not null unique references partidos(id) on delete cascade,
+  fecha date not null default ((now() at time zone 'Europe/Madrid')::date),
+  creado_por bigint default usuario_actual(),
+  creado_en timestamptz not null default now()
+);
+
+create table comite_sanciones (
+  id bigint generated always as identity primary key,
+  documento_id bigint not null references comite_documentos(id) on delete cascade,
+  equipo_id bigint not null references equipos(id),
+  jugador_id bigint references jugadores(id),
+  incidencia text not null check (btrim(incidencia, E' \n\r\t') <> ''),
+  resolucion text,
+  articulos text,
+  orden int not null default 0,
+  creado_en timestamptz not null default now()
+);
+create index comite_sanciones_documento_idx on comite_sanciones (documento_id, orden);
+create index comite_sanciones_jugador_idx on comite_sanciones (jugador_id);
+create index comite_sanciones_equipo_idx on comite_sanciones (equipo_id);
 
 -- Fase 4: MVP votado por el entrenador rival
 create table mvp (
@@ -228,25 +257,79 @@ create table auditoria (
 );
 
 create or replace function auditar() returns trigger
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = '' as $$
 declare v_antes jsonb; v_despues jsonb;
 begin
   if tg_op in ('UPDATE', 'DELETE') then v_antes := to_jsonb(old); end if;
   if tg_op in ('INSERT', 'UPDATE') then v_despues := to_jsonb(new); end if;
-  insert into auditoria (tabla, fila_id, accion, datos_antes, datos_despues, usuario_id)
+  insert into public.auditoria (tabla, fila_id, accion, datos_antes, datos_despues, usuario_id)
   values (tg_table_name,
           coalesce(v_despues ->> 'id', v_antes ->> 'id')::bigint,
-          tg_op, v_antes, v_despues, usuario_actual());
+          tg_op, v_antes, v_despues, public.usuario_actual());
   return null;
 end $$;
 
 create trigger aud_eventos after insert or update or delete on eventos
   for each row execute function auditar();
 -- Solo cambios hechos por personas (la sincronizacion no toca estas columnas)
-create trigger aud_partidos after update of arbitro_id, estado, descripcion on partidos
+create trigger aud_partidos after update of arbitro_id, estado, descripcion, arbitro1, arbitro2, crono on partidos
   for each row execute function auditar();
 create trigger aud_partidos_insert after insert on partidos
   for each row execute function auditar();
+create trigger aud_comite_documentos after insert or update or delete on comite_documentos
+  for each row execute function auditar();
+create trigger aud_comite_sanciones after insert or update or delete on comite_sanciones
+  for each row execute function auditar();
+
+create or replace function validar_comite_sancion() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'INSERT'
+     or new.equipo_id is distinct from old.equipo_id
+     or new.jugador_id is distinct from old.jugador_id
+     or new.documento_id is distinct from old.documento_id then
+    if not exists (
+      select 1
+      from public.comite_documentos d
+      join public.partidos p on p.id = d.partido_id
+      where d.id = new.documento_id
+        and new.equipo_id in (p.local_id, p.visitante_id)
+    ) then
+      raise exception 'Ese equipo no juega el partido del documento';
+    end if;
+    if new.jugador_id is not null and not exists (
+      select 1
+      from public.plantilla pl
+      where pl.equipo_id = new.equipo_id
+        and pl.jugador_id = new.jugador_id
+    ) then
+      raise exception 'La persona no está en la plantilla de ese equipo';
+    end if;
+  end if;
+
+  new.incidencia := btrim(new.incidencia, E' \n\r\t');
+  new.resolucion := nullif(btrim(new.resolucion, E' \n\r\t'), '');
+  new.articulos := nullif(btrim(new.articulos, E' \n\r\t'), '');
+  return new;
+end $$;
+
+create trigger trg_validar_comite_sancion before insert or update on comite_sanciones
+  for each row execute function validar_comite_sancion();
+
+create or replace function bloquear_cambio_partido_comite() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.partido_id is distinct from old.partido_id then
+    raise exception 'No se puede cambiar el partido de un documento: bórralo y crea otro';
+  end if;
+  return new;
+end $$;
+
+create trigger trg_comite_partido_fijo before update on comite_documentos
+  for each row execute function bloquear_cambio_partido_comite();
+
+revoke execute on function auditar() from public, anon, authenticated;
+revoke execute on function validar_comite_sancion() from public, anon, authenticated;
 
 -- ---------- VALIDACION DE EVENTOS ----------
 create or replace function validar_evento() returns trigger
@@ -362,38 +445,61 @@ create or replace function guardar_alineacion_acta(p_partido bigint, p_jugadores
 returns void
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
-  v_partido partidos%rowtype;
-  v_cantidad int;
-  v_insertados int;
+  v_partido public.partidos%rowtype;
+  v_cantidad bigint;
+  v_insertados bigint;
 begin
   if jsonb_typeof(p_jugadores) is distinct from 'array' then
     raise exception 'La alineación no tiene un formato válido';
   end if;
 
-  select * into v_partido from partidos where id = p_partido;
-  if not found or not (es_admin() or (
-    v_partido.estado = 'programado' and v_partido.arbitro_id = usuario_actual()
-  )) then
+  select * into v_partido
+  from public.partidos
+  where id = p_partido;
+
+  if not found or not (
+    coalesce(public.es_admin(), false)
+    or coalesce(
+      v_partido.estado = 'programado'
+      and v_partido.arbitro_id = public.usuario_actual(),
+      false
+    )
+  ) then
     raise exception 'No se puede guardar la alineación de este partido';
   end if;
 
-  select count(*) into v_cantidad
+  select count(*)
+  into v_cantidad
   from jsonb_to_recordset(p_jugadores) as x(equipo_id bigint, jugador_id bigint, dorsal int);
 
   if exists (
     select 1
     from jsonb_to_recordset(p_jugadores) as x(equipo_id bigint, jugador_id bigint, dorsal int)
     where x.equipo_id not in (v_partido.local_id, v_partido.visitante_id)
-       or (x.dorsal is not null and x.dorsal not between 0 and 99)
+       or (
+         x.dorsal is not null
+         and x.dorsal not between 0 and 99
+         and not exists (
+           select 1
+           from public.plantilla pl
+           where pl.equipo_id = x.equipo_id
+             and pl.jugador_id = x.jugador_id
+             and pl.entrenador is true
+             and pl.baja is false
+         )
+       )
        or not exists (
-         select 1 from plantilla pl
-         where pl.equipo_id = x.equipo_id and pl.jugador_id = x.jugador_id
+         select 1
+         from public.plantilla pl
+         where pl.equipo_id = x.equipo_id
+           and pl.jugador_id = x.jugador_id
+           and pl.baja is false
        )
   ) then
-    raise exception 'La alineación contiene jugadores, equipos o dorsales no válidos';
+    raise exception 'La alineación contiene jugadores, equipos, bajas o dorsales no válidos';
   end if;
 
   if exists (
@@ -405,10 +511,11 @@ begin
     raise exception 'La alineación contiene jugadores duplicados';
   end if;
 
-  delete from alineacion_acta where partido_id = p_partido;
+  delete from public.alineacion_acta
+  where partido_id = p_partido;
 
-  insert into alineacion_acta (
-    partido_id, equipo_id, jugador_id, nombre, id_clupik, image_id, dorsal, orden
+  insert into public.alineacion_acta (
+    partido_id, equipo_id, jugador_id, nombre, id_clupik, image_id, dorsal, orden, entrenador
   )
   select
     p_partido,
@@ -417,11 +524,16 @@ begin
     j.nombre,
     j.id_clupik,
     j.image_id,
-    x.dorsal,
-    x.orden::int
+    case when pl.entrenador then 0 else x.dorsal end,
+    item.orden::int,
+    pl.entrenador
   from jsonb_array_elements(p_jugadores) with ordinality as item(valor, orden)
   cross join lateral jsonb_to_record(item.valor) as x(equipo_id bigint, jugador_id bigint, dorsal int)
-  join jugadores j on j.id = x.jugador_id;
+  join public.jugadores j on j.id = x.jugador_id
+  join public.plantilla pl
+    on pl.equipo_id = x.equipo_id
+   and pl.jugador_id = x.jugador_id
+   and pl.baja is false;
 
   get diagnostics v_insertados = row_count;
   if v_insertados <> v_cantidad then
@@ -430,20 +542,23 @@ begin
 end
 $$;
 
+revoke execute on function guardar_alineacion_acta(bigint, jsonb) from public, anon;
+grant execute on function guardar_alineacion_acta(bigint, jsonb) to authenticated;
+
 -- Asocia un jugador sin ficha con su ficha de Clupik y conserva sus eventos.
 create or replace function fusionar_jugador(p_origen bigint, p_destino bigint) returns void
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = '' as $$
 begin
   if not exists (
-    select 1 from usuarios
-    where id = usuario_actual() and activo and rol in ('admin', 'arbitro')
+    select 1 from public.usuarios
+    where id = public.usuario_actual() and activo and rol in ('admin', 'arbitro')
   ) then
     raise exception 'Solo un árbitro o administrador autorizado puede asociar jugadores';
   end if;
   if not exists (
     select 1
-      from jugadores origen
-      join jugadores destino on destino.id = p_destino
+      from public.jugadores origen
+      join public.jugadores destino on destino.id = p_destino
      where origen.id = p_origen
        and origen.sin_ficha
        and destino.id_clupik is not null
@@ -453,23 +568,52 @@ begin
   end if;
   if not exists (
     select 1
-      from plantilla po
-      join plantilla pd on pd.equipo_id = po.equipo_id
+      from public.plantilla po
+      join public.plantilla pd on pd.equipo_id = po.equipo_id
      where po.jugador_id = p_origen
        and pd.jugador_id = p_destino
   ) then
     raise exception 'Los dos jugadores deben pertenecer a la plantilla del mismo equipo';
   end if;
   perform set_config('app.fusionar_jugador', 'true', true);
-  update eventos set jugador_id = p_destino where jugador_id = p_origen;
+  update public.eventos set jugador_id = p_destino where jugador_id = p_origen;
   perform set_config('app.fusionar_jugador', 'false', true);
-  update mvp set jugador_id = p_destino where jugador_id = p_origen;
-  delete from plantilla po
+  update public.mvp set jugador_id = p_destino where jugador_id = p_origen;
+  update public.inscripciones_acta
+  set jugador_id = p_destino
+  where jugador_id = p_origen;
+  delete from public.alineacion_acta o
+  where o.jugador_id = p_origen
+    and exists (
+      select 1
+      from public.alineacion_acta d
+      where d.partido_id = o.partido_id
+        and d.jugador_id = p_destino
+    );
+  update public.alineacion_acta a
+  set jugador_id = p_destino,
+      nombre = j.nombre,
+      id_clupik = j.id_clupik,
+      image_id = j.image_id
+  from public.jugadores j
+  where a.jugador_id = p_origen
+    and j.id = p_destino;
+  delete from public.plantilla po
    where po.jugador_id = p_origen
-     and exists (select 1 from plantilla pd
-                 where pd.jugador_id = p_destino and pd.equipo_id = po.equipo_id);
-  update plantilla set jugador_id = p_destino where jugador_id = p_origen;
-  delete from jugadores where id = p_origen;
+     and exists (
+       select 1
+       from public.plantilla pd
+       where pd.jugador_id = p_destino
+         and pd.equipo_id = po.equipo_id
+     );
+  update public.plantilla
+  set jugador_id = p_destino
+  where jugador_id = p_origen;
+  update public.comite_sanciones
+  set jugador_id = p_destino
+  where jugador_id = p_origen;
+  delete from public.jugadores
+  where id = p_origen;
 end $$;
 
 revoke execute on function crear_jugador_sin_ficha, cerrar_acta, reabrir_acta, guardar_descripcion_acta, fusionar_jugador
@@ -492,8 +636,23 @@ begin
 end $$;
 
 alter table mvp enable row level security;
-create policy "admin gestiona mvp" on mvp for all to authenticated
+create policy "admin escribe" on mvp for all to authenticated
   using (es_admin()) with check (es_admin());
+create policy "lectura publica" on mvp for select to anon, authenticated using (true);
+
+alter table comite_documentos enable row level security;
+create policy "lectura publica" on comite_documentos for select to anon, authenticated
+  using (true);
+create policy "admin escribe" on comite_documentos for all to authenticated
+  using (es_admin()) with check (es_admin());
+
+alter table comite_sanciones enable row level security;
+create policy "lectura publica" on comite_sanciones for select to anon, authenticated
+  using (true);
+create policy "admin escribe" on comite_sanciones for all to authenticated
+  using (es_admin()) with check (es_admin());
+grant select on comite_documentos, comite_sanciones to anon, authenticated;
+grant insert, update, delete on comite_documentos, comite_sanciones to authenticated;
 
 alter table entrenador_pins enable row level security;
 alter table entrenador_pin_intentos enable row level security;
@@ -516,7 +675,7 @@ create policy "lectura publica" on eventos for select to anon, authenticated
   using (not anulado or usuario_actual() is not null);
 
 alter table alineacion_acta enable row level security;
-create policy "lectura publica de alineaciones de acta" on alineacion_acta
+create policy "lectura publica alineacion_acta" on alineacion_acta
   for select to anon, authenticated using (true);
 revoke all on alineacion_acta from public, anon, authenticated;
 grant select on alineacion_acta to anon, authenticated;
