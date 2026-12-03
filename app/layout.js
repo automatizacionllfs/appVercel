@@ -24,7 +24,7 @@ export const metadata = {
   },
 };
 export const viewport = { width: "device-width", initialScale: 1, themeColor: "#ffffff" };
-const VERSION = "6.4.5";
+const VERSION = "6.5.0";
 const FECHA_ACTUALIZACION = "03/12/2026";
 
 export default async function RootLayout({ children }) {

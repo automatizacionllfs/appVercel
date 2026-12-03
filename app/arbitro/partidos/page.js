@@ -6,6 +6,7 @@ import { fechaMadridAISO, fechaMadridInput, MADRID_TIME_ZONE, partesEnMadrid } f
 import { generarImagenHorarios } from "../../lib/horarios-imagen";
 import NavegacionArbitro from "../NavegacionArbitro";
 import { useFiltroSesion } from "../../lib/filtros-sesion";
+import { normalizarNombre } from "../../lib/personal-acta";
 
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY);
 
@@ -266,10 +267,25 @@ export default function PruebaCrearPartido() {
   }
 
   async function guardarAsignacionBD(ids) {
+    const { data: usuariosActivos, error: errorUsuarios } = await supabase.from("usuarios")
+      .select("id,nombre")
+      .eq("activo", true);
+    if (errorUsuarios) throw new Error(`No se pudo validar la cuenta del crono: ${errorUsuarios.message}`);
+    const claveCrono = normalizarNombre(asignacion.cronoId);
+    const cuentasCrono = (usuariosActivos || []).filter((usuario) =>
+      normalizarNombre(usuario.nombre) === claveCrono
+    );
+    if (cuentasCrono.length !== 1) {
+      throw new Error(cuentasCrono.length
+        ? "Hay varias cuentas activas con el nombre del crono. Deben tener nombres distintos."
+        : "El crono seleccionado no tiene una cuenta activa con ese nombre. Añádela en usuarios antes de asignarlo.");
+    }
+    const usuarioCrono = cuentasCrono[0];
     const cambios = {
       arbitro1: asignacion.arbitro1Id,
       arbitro2: asignacion.arbitro2Id,
       crono: asignacion.cronoId,
+      arbitro_id: usuarioCrono.id,
     };
     const { data, error: errorGuardar } = await supabase.from("partidos")
       .update(cambios)

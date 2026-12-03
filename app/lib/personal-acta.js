@@ -11,7 +11,7 @@ export const NOMBRES_PERSONAL_ACTA = [
   "Daniel Tambora Constantino"
 ];
 
-function normalizarNombre(nombre) {
+export function normalizarNombre(nombre) {
   return String(nombre || "")
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
