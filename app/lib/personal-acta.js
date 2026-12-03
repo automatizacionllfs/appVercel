@@ -1,13 +1,13 @@
 export const NOMBRES_PERSONAL_ACTA = [
   "José Manuel Áspera García",
   "-",
-  "Carmen",
+  "Carmen García",
   "Joaquín López Calderón",
   "Jonathan Márquez Monis",
-  "Jose Manuel",
+  "Jose Manuel Romero",
   "Manuel López Calderón",
   "Manuel Salvador Castaño",
-  "Miguel",
+  "Miguel Sanchéz",
   "Daniel Tambora Constantino",
 ];
 
