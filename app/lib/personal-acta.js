@@ -9,6 +9,7 @@ export const NOMBRES_PERSONAL_ACTA = [
   "Manuel Salvador Castaño",
   "Miguel Sanchéz",
   "Daniel Tambora Constantino",
+  "Test arbitro"
 ];
 
 function normalizarNombre(nombre) {
