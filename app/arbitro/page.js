@@ -243,7 +243,7 @@ export default function Arbitro() {
       <button onClick={salir}>Salir</button>
     </main>
   );
-  if (abierto) return <Partido id={abierto} yo={yo} volver={() => {
+  if (abierto) return <Partido id={abierto} yo={yo} sesion={sesion} volver={() => {
     window.history.replaceState(null, "", "/arbitro");
     setAbierto(null);
   }} modo={modo} cambiarModo={setModo} />;
@@ -327,7 +327,7 @@ function SelectorModo({ modo, cambiar }) {
   );
 }
 
-function Partido({ id, yo, volver, modo, cambiarModo }) {
+function Partido({ id, yo, sesion, volver, modo, cambiarModo }) {
   const [p, setP] = useState(null);
   const [pl, setPl] = useState([]);
   const [ev, setEv] = useState([]);
@@ -349,6 +349,10 @@ function Partido({ id, yo, volver, modo, cambiarModo }) {
   const [guardandoDescripcion, setGuardandoDescripcion] = useState(false);
   const [guardandoAlineacion, setGuardandoAlineacion] = useState(false);
   const [msgAlineacion, setMsgAlineacion] = useState("");
+  const [mvpLocalId, setMvpLocalId] = useState("");
+  const [mvpVisitanteId, setMvpVisitanteId] = useState("");
+  const [guardandoMvp, setGuardandoMvp] = useState(false);
+  const [msgMvp, setMsgMvp] = useState("");
   const [paso, setPaso] = useState("acciones");
   const [golPropio, setGolPropio] = useState(false);
   const [ultimaAccion, setUltimaAccion] = useState("");
@@ -367,6 +371,7 @@ function Partido({ id, yo, volver, modo, cambiarModo }) {
       { data: plan, error: errorPlantilla },
       { data: eventos, error: errorEventos },
       { data: alineacion, error: errorAlineacion },
+      { data: votosMvp, error: errorMvp },
     ] = await Promise.all([
       supabase.from("plantilla")
         .select("id,dorsal,baja,entrenador,equipo_id,jugador:jugadores(id,nombre,id_clupik,image_id)")
@@ -377,9 +382,12 @@ function Partido({ id, yo, volver, modo, cambiarModo }) {
       supabase.from("alineacion_acta")
         .select("jugador_id,equipo_id,dorsal")
         .eq("partido_id", id),
+      supabase.from("mvp")
+        .select("equipo_votante_id,jugador_id")
+        .eq("partido_id", id),
     ]);
-    if (errorPlantilla || errorEventos || errorAlineacion) {
-      const error = errorPlantilla || errorEventos || errorAlineacion;
+    if (errorPlantilla || errorEventos || errorAlineacion || errorMvp) {
+      const error = errorPlantilla || errorEventos || errorAlineacion || errorMvp;
       setMsg(`No se pudo cargar la plantilla o el acta: ${error.message}`);
       return;
     }
@@ -408,6 +416,12 @@ function Partido({ id, yo, volver, modo, cambiarModo }) {
       };
     }));
     setEv(eventos || []);
+    const mvpPorVotante = new Map((votosMvp || []).map((voto) => [
+      String(voto.equipo_votante_id),
+      String(voto.jugador_id),
+    ]));
+    setMvpLocalId(mvpPorVotante.get(String(part.visitante_id)) || "");
+    setMvpVisitanteId(mvpPorVotante.get(String(part.local_id)) || "");
     if (!descripcionCargada.current) {
       setDescripcion(part.descripcion || "");
       descripcionCargada.current = true;
@@ -448,6 +462,14 @@ function Partido({ id, yo, volver, modo, cambiarModo }) {
   const jugadoresActivos = pl
     .filter((fila) => fila.equipo_id === equipoActivo)
     .sort((a, b) => Number(a.entrenador) - Number(b.entrenador) ||
+      a.jugador.nombre.localeCompare(b.jugador.nombre, "es", { sensitivity: "base" }));
+  const mvpJugadoresLocal = pl
+    .filter((fila) => fila.equipo_id === p.local_id && !fila.entrenador && fila.jugo)
+    .sort((a, b) => (a.dorsalPartido ?? 999) - (b.dorsalPartido ?? 999) ||
+      a.jugador.nombre.localeCompare(b.jugador.nombre, "es", { sensitivity: "base" }));
+  const mvpJugadoresVisitante = pl
+    .filter((fila) => fila.equipo_id === p.visitante_id && !fila.entrenador && fila.jugo)
+    .sort((a, b) => (a.dorsalPartido ?? 999) - (b.dorsalPartido ?? 999) ||
       a.jugador.nombre.localeCompare(b.jugador.nombre, "es", { sensitivity: "base" }));
 
   const elegir = (x) => {
@@ -604,6 +626,47 @@ function Partido({ id, yo, volver, modo, cambiarModo }) {
     }
   };
 
+  const guardarMvp = async () => {
+    setMsgMvp("");
+    setGuardandoMvp(true);
+    try {
+      if (editable) {
+        const { error: errorAlineacion } = await supabase.rpc("guardar_alineacion_acta", {
+          p_partido: id,
+          p_jugadores: pl
+            .filter((fila) => fila.jugo && !fila.baja)
+            .sort((a, b) => Number(a.entrenador) - Number(b.entrenador))
+            .map((fila) => ({
+              equipo_id: fila.equipo_id,
+              jugador_id: fila.jugador.id,
+              dorsal: fila.entrenador ? 0 : fila.dorsalPartido,
+            })),
+        });
+        if (errorAlineacion) {
+          setMsgMvp(`No se pudo guardar la alineación antes de los MVP: ${errorAlineacion.message}`);
+          return;
+        }
+      }
+
+      const respuesta = await fetch("/api/arbitro/mvp", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${sesion.access_token}`,
+        },
+        body: JSON.stringify({ partidoId: id, mvpLocalId, mvpVisitanteId }),
+      });
+      const datos = await respuesta.json();
+      if (!respuesta.ok) throw new Error(datos.error || "No se pudieron guardar los MVP.");
+      setMsgMvp("MVP del partido guardados.");
+      await cargar();
+    } catch (error) {
+      setMsgMvp(error instanceof Error ? error.message : "No se pudieron guardar los MVP.");
+    } finally {
+      setGuardandoMvp(false);
+    }
+  };
+
   const sinFichaAlineacion = async () => {
     const nombre = prompt("Nombre y apellidos del jugador sin ficha");
     if (!nombre) return;
@@ -716,6 +779,40 @@ function Partido({ id, yo, volver, modo, cambiarModo }) {
         )}
         {msgAlineacion && <p aria-live="polite" className={msgAlineacion.startsWith("No se pudo") ? "error" : "mensaje-ok"}>{msgAlineacion}</p>}
       </details>
+      <section className="arbitro-mvp" aria-labelledby="arbitro-mvp-titulo">
+        <h2 id="arbitro-mvp-titulo">MVP del partido</h2>
+        <form onSubmit={(evento) => {
+          evento.preventDefault();
+          guardarMvp();
+        }}>
+          <label>
+            MVP de {p.local.nombre}
+            <select value={mvpLocalId} onChange={(evento) => setMvpLocalId(evento.target.value)} disabled={guardandoMvp}>
+              <option value="">Sin MVP seleccionado</option>
+              {mvpJugadoresLocal.map((fila) => (
+                <option key={fila.jugador.id} value={fila.jugador.id}>
+                  {fila.jugador.nombre}{fila.dorsalPartido == null ? "" : ` · #${fila.dorsalPartido}`}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            MVP de {p.visitante.nombre}
+            <select value={mvpVisitanteId} onChange={(evento) => setMvpVisitanteId(evento.target.value)} disabled={guardandoMvp}>
+              <option value="">Sin MVP seleccionado</option>
+              {mvpJugadoresVisitante.map((fila) => (
+                <option key={fila.jugador.id} value={fila.jugador.id}>
+                  {fila.jugador.nombre}{fila.dorsalPartido == null ? "" : ` · #${fila.dorsalPartido}`}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" className="primario" disabled={guardandoMvp}>
+            {guardandoMvp ? "Guardando…" : "Guardar MVP"}
+          </button>
+        </form>
+        {msgMvp && <p aria-live="polite" className={msgMvp.startsWith("No se pudo") || msgMvp.includes("No se pudieron") ? "error" : "mensaje-ok"}>{msgMvp}</p>}
+      </section>
       {editable && (modo === "movil" ? (
         <section className="captura-movil" aria-label="Registro rápido de eventos">
           {paso === "acciones" && (
