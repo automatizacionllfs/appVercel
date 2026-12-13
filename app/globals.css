@@ -2531,6 +2531,48 @@ a.acta-partido:hover {
   overflow-wrap: anywhere;
 }
 
+.acta-seleccion-mvp {
+  margin: 24px 0;
+  padding: 18px;
+  border: 1px solid var(--borde);
+  border-radius: 15px;
+  background: var(--papel);
+}
+
+.acta-seleccion-mvp h2 {
+  margin: 0 0 14px;
+}
+
+.acta-seleccion-mvp form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.acta-seleccion-mvp label {
+  display: grid;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.acta-seleccion-mvp select {
+  width: 100%;
+  min-height: 44px;
+}
+
+.acta-seleccion-mvp form button {
+  min-height: 44px;
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.acta-seleccion-mvp-mensaje {
+  margin: 10px 0 0;
+  color: #26734d;
+  font-weight: 700;
+}
+
 .mvp-compartir {
   display: flex;
   flex-wrap: wrap;
@@ -4238,6 +4280,10 @@ main:has(.alineacion-editor[open]) .alineacion-editor > summary {
   }
 
   .acta-mvp-lista {
+    grid-template-columns: 1fr;
+  }
+
+  .acta-seleccion-mvp form {
     grid-template-columns: 1fr;
   }
 

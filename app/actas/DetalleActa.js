@@ -5,6 +5,7 @@ import EditarActa from "./EditarActa";
 import { marcarSegundasAmarillas } from "../../lib/tarjetas";
 import { resultadoPendiente, tieneResultado } from "../../lib/partidos";
 import AlineacionActa from "./AlineacionActa";
+import SeleccionarMvpActa from "./SeleccionarMvpActa";
 
 const duracionParte = 22 * 60;
 const reloj = (segundos) => `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, "0")}`;
@@ -239,6 +240,15 @@ export default function DetalleActa({ partido, local, visitante, alineacionLocal
           ))}
         </ol>}
       </section>
+      <SeleccionarMvpActa
+        partidoId={partido.id}
+        local={local}
+        visitante={visitante}
+        alineacionLocal={alineacionLocal}
+        alineacionVisitante={alineacionVisitante}
+        mvpLocal={mvpLocal}
+        mvpVisitante={mvpVisitante}
+      />
       <a className="boton-inicio acta-volver-final" href={volver}>← Volver</a>
     </>
   );
