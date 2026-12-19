@@ -66,6 +66,7 @@ export default function PruebaCrearPartido() {
   const [progresoDescarga, setProgresoDescarga] = useState({ actual: 0, total: 0 });
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
+  const [avisosDescarga, setAvisosDescarga] = useState([]);
   const [partidoCreado, setPartidoCreado] = useState(null);
 
   useEffect(() => {
@@ -319,10 +320,12 @@ export default function PruebaCrearPartido() {
     if (!asignacionCompleta || !partidosSeleccionados.length) return;
     setError("");
     setAviso("");
+    setAvisosDescarga([]);
     setDescargando(true);
     setProgresoDescarga({ actual: 0, total: partidosSeleccionados.length });
     const seleccion = [...partidosSeleccionados];
     let descargadas = 0;
+    const incidenciasDescarga = [];
     try {
       await guardarAsignacionBD(seleccion);
       for (let index = 0; index < seleccion.length; index += 1) {
@@ -340,6 +343,14 @@ export default function PruebaCrearPartido() {
         if (!respuesta.ok) {
           const datos = await respuesta.json();
           throw new Error(datos.error || `No se pudo generar el acta (HTTP ${respuesta.status}).`);
+        }
+        const incidenciaCabecera = respuesta.headers.get("x-acta-incidencia");
+        if (incidenciaCabecera) {
+          try {
+            incidenciasDescarga.push(...JSON.parse(decodeURIComponent(incidenciaCabecera)));
+          } catch {
+            incidenciasDescarga.push({ equipo: "desconocido", nombre: "Equipo no identificado", componentes: 24 });
+          }
         }
         const archivo = await respuesta.blob();
         const nombre = respuesta.headers.get("content-disposition")?.match(/filename="?([^";]+)"?/i)?.[1]
@@ -359,7 +370,10 @@ export default function PruebaCrearPartido() {
         }
       }
       setModalAsignacion(false);
-      setAviso("Asignación guardada y actas descargadas.");
+      setAvisosDescarga(incidenciasDescarga);
+      setAviso(incidenciasDescarga.length
+        ? "Asignación guardada y actas descargadas con incidencias registradas."
+        : "Asignación guardada y actas descargadas.");
     } catch (fallo) {
       const mensaje = fallo instanceof Error ? fallo.message : "No se pudieron descargar las actas.";
       setError(descargadas
@@ -387,6 +401,21 @@ export default function PruebaCrearPartido() {
       <p className="suave">Herramienta para administradores. Los partidos se crean directamente en Clupik.</p>
       {error && !modalAsignacion && <p className="error" role="alert">{error}</p>}
       {aviso && <p className="mensaje-ok" role="status">{aviso}</p>}
+      {avisosDescarga.length > 0 && (
+        <section className="acta-descarga-incidencia" role="alert" aria-live="assertive">
+          <span className="acta-descarga-incidencia-icono" aria-hidden="true">⚠</span>
+          <div>
+            <strong>Acta descargada con componentes adicionales</strong>
+            {avisosDescarga.map((incidencia, indice) => (
+              <p key={`${incidencia.nombre}-${indice}`}>
+                <b>{incidencia.nombre}</b> ({incidencia.equipo === "local" ? "Equipo local" : "Equipo visitante"})
+                tiene {incidencia.componentes} jugadores/entrenadores. El límite de visualización del acta es 23.
+              </p>
+            ))}
+            <small>La incidencia ha quedado registrada en el Log.</small>
+          </div>
+        </section>
+      )}
       {sesion === undefined || cargando ? <p>Cargando…</p> : !sesion ? (
         <button className="primario" type="button" onClick={entrar}>Entrar con Google</button>
       ) : error && !grupos.length ? (

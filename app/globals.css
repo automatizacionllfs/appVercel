@@ -150,6 +150,50 @@ main > p > a {
   font-weight: 700;
 }
 
+.acta-descarga-incidencia {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 14px 0;
+  padding: 14px 16px;
+  border: 1px solid #e8c66a;
+  border-left-width: 5px;
+  border-radius: 14px;
+  background: #fff8df;
+  box-shadow: 0 8px 24px rgb(97 75 11 / 8%);
+  color: #614b0b;
+}
+
+.acta-descarga-incidencia-icono {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: #d09100;
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 900;
+}
+
+.acta-descarga-incidencia strong {
+  display: block;
+  margin-bottom: 4px;
+  color: #503a05;
+}
+
+.acta-descarga-incidencia p {
+  margin: 3px 0;
+  line-height: 1.45;
+}
+
+.acta-descarga-incidencia small {
+  display: block;
+  margin-top: 6px;
+  font-weight: 700;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

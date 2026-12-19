@@ -7,17 +7,17 @@ export const maxDuration = 60;
 
 async function administrador(request, db) {
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-  if (!token) return false;
+  if (!token) return null;
   const { data: usuario, error } = await db.auth.getUser(token);
-  if (error || !usuario.user?.email) return false;
+  if (error || !usuario.user?.email) return null;
   const { data: administradores, error: errorAdministradores } = await db.from("usuarios")
-    .select("email")
+    .select("id,email")
     .eq("rol", "admin")
     .eq("activo", true);
   if (errorAdministradores) throw new Error(`No se pudo validar el administrador: ${errorAdministradores.message}`);
-  return (administradores || []).some((fila) =>
+  return (administradores || []).find((fila) =>
     fila.email?.toLowerCase() === usuario.user.email.toLowerCase()
-  );
+  ) || null;
 }
 
 export async function POST(request) {
@@ -47,7 +47,8 @@ export async function POST(request) {
 
   try {
     const db = createServiceDb();
-    if (!(await administrador(request, db))) {
+    const administradorActual = await administrador(request, db);
+    if (!administradorActual) {
       return Response.json({ error: "Se requiere una cuenta de administrador." }, { status: 403 });
     }
 
@@ -96,17 +97,52 @@ export async function POST(request) {
     partido.asignacion = asignacionPdf;
     partido.plantillaLocal = filasPorEquipo.get(String(partido.local_id)) || [];
     partido.plantillaVisitante = filasPorEquipo.get(String(partido.visitante_id)) || [];
+    const incidencias = [
+      {
+        equipo: "local",
+        nombre: partido.local.nombre,
+        componentes: partido.plantillaLocal.length,
+      },
+      {
+        equipo: "visitante",
+        nombre: partido.visitante.nombre,
+        componentes: partido.plantillaVisitante.length,
+      },
+    ].filter((incidencia) => incidencia.componentes > 23);
+
+    if (incidencias.length) {
+      const { error: errorAuditoria } = await db.from("auditoria").insert({
+        tabla: "actas_descargas",
+        fila_id: Number(partido.id),
+        accion: "DESCARGA_ACTA",
+        datos_antes: null,
+        datos_despues: {
+          partido_id: Number(partido.id),
+          tipo: "componentes_superan_limite",
+          limite: 23,
+          incidencias,
+          archivo_solicitado: true,
+        },
+        usuario_id: administradorActual.id,
+      });
+      if (errorAuditoria) throw new Error(`No se pudo registrar la incidencia en el log: ${errorAuditoria.message}`);
+    }
+
     const contenido = await generarActaPdf(partido, temporada.nombre);
     const base = nombreArchivoActa(partido).replace(/\.pdf$/i, "");
     const idArchivo = String(partido.id_clupik).replace(/[^\w-]/g, "_");
     const nombreArchivo = `${base}_${idArchivo}.pdf`;
+    const headers = {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `attachment; filename="${nombreArchivo}"`,
+      "Cache-Control": "no-store",
+    };
+    if (incidencias.length) {
+      headers["X-Acta-Incidencia"] = encodeURIComponent(JSON.stringify(incidencias));
+    }
     return new Response(contenido, {
       status: 200,
-      headers: {
-        "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="${nombreArchivo}"`,
-        "Cache-Control": "no-store",
-      },
+      headers,
     });
   } catch (error) {
     return errorRespuesta(error);

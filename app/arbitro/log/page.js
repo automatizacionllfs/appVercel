@@ -11,6 +11,7 @@ const ACCIONES = {
   INSERT: "Alta",
   UPDATE: "Modificación",
   DELETE: "Eliminación",
+  DESCARGA_ACTA: "Descarga de acta con incidencia",
 };
 
 function inicioDia(fecha) {
@@ -36,6 +37,7 @@ function comiteDe(registro) {
 }
 
 function accionLegible(registro) {
+  if (registro.tabla === "actas_descargas" && registro.accion === "DESCARGA_ACTA") return "Descarga de acta con incidencia";
   if (registro.tabla === "partidos" && registro.accion === "INSERT") return "Creación de partido";
   if (registro.tabla === "comite_sanciones" && registro.accion === "INSERT") return "Creación de comité";
   if (registro.tabla === "comite_documentos" && registro.accion === "INSERT") return "Creación de comité";
@@ -195,6 +197,7 @@ export default function LogArbitros() {
       if (filtroUsuario) consulta = consulta.eq("usuario_id", filtroUsuario);
       if (filtroAccion) consulta = consulta.eq("accion", filtroAccion);
       if (filtroTipo === "actas") consulta = consulta.in("tabla", ["partidos", "eventos"]);
+      if (filtroTipo === "descargas") consulta = consulta.eq("tabla", "actas_descargas");
       if (filtroTipo === "comite") {
         consulta = consulta.in("tabla", ["comite_documentos", "comite_sanciones"]);
       }
@@ -298,6 +301,7 @@ export default function LogArbitros() {
               <select value={filtroTipo} onChange={(evento) => { setFiltroTipo(evento.target.value); setPagina(0); }}>
                 <option value="todos">Todos</option>
                 <option value="actas">Actas</option>
+                <option value="descargas">Descargas con incidencias</option>
                 <option value="comite">Comité</option>
               </select>
             </label>
