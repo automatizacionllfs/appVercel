@@ -4196,6 +4196,99 @@ main:has(.alineacion-editor[open]) .alineacion-editor > summary {
   box-shadow: 0 20px 70px rgb(0 0 0 / 28%);
 }
 
+.acta-alerta-fondo {
+  position: fixed;
+  z-index: 200;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgb(10 25 40 / 68%);
+  backdrop-filter: blur(4px);
+}
+
+.acta-alerta {
+  display: grid;
+  width: min(100%, 520px);
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 14px;
+  padding: 22px;
+  border: 1px solid #e4ba57;
+  border-top: 5px solid #d09100;
+  border-radius: 18px;
+  background: #fffdf7;
+  box-shadow: 0 24px 80px rgb(24 38 52 / 32%);
+}
+
+.acta-alerta-icono {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 14px;
+  background: #d09100;
+  color: #fff;
+  font-size: 1.55rem;
+  font-weight: 900;
+}
+
+.acta-alerta-contenido {
+  min-width: 0;
+}
+
+.acta-alerta-kicker {
+  display: block;
+  margin-bottom: 3px;
+  color: #9a7100;
+  font-size: 0.72rem;
+  font-weight: 850;
+  letter-spacing: 0.11em;
+}
+
+.acta-alerta h2 {
+  margin: 0 0 10px;
+  color: #503a05;
+  font-size: 1.18rem;
+}
+
+.acta-alerta [id="acta-alerta-descripcion"] {
+  display: grid;
+  gap: 7px;
+}
+
+.acta-alerta [id="acta-alerta-descripcion"] p {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 9px 10px;
+  border: 1px solid #eedfa9;
+  border-radius: 10px;
+  background: #fff8df;
+}
+
+.acta-alerta [id="acta-alerta-descripcion"] p strong {
+  color: #503a05;
+}
+
+.acta-alerta [id="acta-alerta-descripcion"] p span {
+  color: #755c1f;
+  font-size: 0.86rem;
+}
+
+.acta-alerta-aviso {
+  margin: 11px 0 0;
+  color: #614b0b;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.acta-alerta-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
 /* Log de actas */
 .log-filtros {
   display: grid;

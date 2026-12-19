@@ -66,7 +66,7 @@ export default function PruebaCrearPartido() {
   const [progresoDescarga, setProgresoDescarga] = useState({ actual: 0, total: 0 });
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
-  const [avisosDescarga, setAvisosDescarga] = useState([]);
+  const [confirmacionDescarga, setConfirmacionDescarga] = useState(null);
   const [partidoCreado, setPartidoCreado] = useState(null);
 
   useEffect(() => {
@@ -150,6 +150,24 @@ export default function PruebaCrearPartido() {
       siguiente.cronoId = usuarios.find((usuario) => !ocupados.has(String(usuario.id)))?.id || "";
       return siguiente;
     });
+  }
+
+  function esperarConfirmacionDescarga(incidencias) {
+    return new Promise((resolver) => {
+      setConfirmacionDescarga({ incidencias, resolver });
+    });
+  }
+
+  function aceptarConfirmacionDescarga() {
+    const resolver = confirmacionDescarga?.resolver;
+    setConfirmacionDescarga(null);
+    resolver?.(true);
+  }
+
+  function cancelarConfirmacionDescarga() {
+    const resolver = confirmacionDescarga?.resolver;
+    setConfirmacionDescarga(null);
+    resolver?.(false);
   }
 
   useEffect(() => {
@@ -320,12 +338,10 @@ export default function PruebaCrearPartido() {
     if (!asignacionCompleta || !partidosSeleccionados.length) return;
     setError("");
     setAviso("");
-    setAvisosDescarga([]);
     setDescargando(true);
     setProgresoDescarga({ actual: 0, total: partidosSeleccionados.length });
     const seleccion = [...partidosSeleccionados];
     let descargadas = 0;
-    const incidenciasDescarga = [];
     try {
       await guardarAsignacionBD(seleccion);
       for (let index = 0; index < seleccion.length; index += 1) {
@@ -344,17 +360,38 @@ export default function PruebaCrearPartido() {
           const datos = await respuesta.json();
           throw new Error(datos.error || `No se pudo generar el acta (HTTP ${respuesta.status}).`);
         }
-        const incidenciaCabecera = respuesta.headers.get("x-acta-incidencia");
-        if (incidenciaCabecera) {
-          try {
-            incidenciasDescarga.push(...JSON.parse(decodeURIComponent(incidenciaCabecera)));
-          } catch {
-            incidenciasDescarga.push({ equipo: "desconocido", nombre: "Equipo no identificado", componentes: 24 });
-          }
-        }
         const archivo = await respuesta.blob();
         const nombre = respuesta.headers.get("content-disposition")?.match(/filename="?([^";]+)"?/i)?.[1]
           || `Acta_${seleccion[index]}.pdf`;
+        const incidenciaCabecera = respuesta.headers.get("x-acta-incidencia");
+        if (incidenciaCabecera) {
+          let incidencias = [];
+          try {
+            incidencias = JSON.parse(decodeURIComponent(incidenciaCabecera));
+          } catch {
+            incidencias = [{ equipo: "desconocido", nombre: "Equipo no identificado", componentes: 24 }];
+          }
+          const aceptada = await esperarConfirmacionDescarga(incidencias);
+          if (!aceptada) {
+            throw new Error("__DESCARGA_CANCELADA__");
+          }
+          const confirmacion = await fetch("/api/clupik/partidos/actas", {
+            method: "POST",
+            headers: {
+              Authorization: `${sesion.access_token}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              partidoIds: [seleccion[index]],
+              ...asignacion,
+              soloRegistrarIncidencia: true,
+            }),
+          });
+          if (!confirmacion.ok) {
+            const datos = await confirmacion.json();
+            throw new Error(datos.error || "No se pudo registrar la incidencia en el Log.");
+          }
+        }
         const url = URL.createObjectURL(archivo);
         const enlace = document.createElement("a");
         enlace.href = url;
@@ -370,12 +407,16 @@ export default function PruebaCrearPartido() {
         }
       }
       setModalAsignacion(false);
-      setAvisosDescarga(incidenciasDescarga);
-      setAviso(incidenciasDescarga.length
-        ? "Asignación guardada y actas descargadas con incidencias registradas."
-        : "Asignación guardada y actas descargadas.");
+      setAviso("Asignación guardada y actas descargadas.");
     } catch (fallo) {
       const mensaje = fallo instanceof Error ? fallo.message : "No se pudieron descargar las actas.";
+      if (mensaje === "__DESCARGA_CANCELADA__") {
+        setError(descargadas
+          ? `Descarga cancelada. Se descargaron ${descargadas} de ${seleccion.length} actas.`
+          : "Descarga cancelada.");
+        setDescargando(false);
+        return;
+      }
       setError(descargadas
         ? `Se descargaron ${descargadas} de ${seleccion.length} actas. ${mensaje}`
         : mensaje);
@@ -401,21 +442,6 @@ export default function PruebaCrearPartido() {
       <p className="suave">Herramienta para administradores. Los partidos se crean directamente en Clupik.</p>
       {error && !modalAsignacion && <p className="error" role="alert">{error}</p>}
       {aviso && <p className="mensaje-ok" role="status">{aviso}</p>}
-      {avisosDescarga.length > 0 && (
-        <section className="acta-descarga-incidencia" role="alert" aria-live="assertive">
-          <span className="acta-descarga-incidencia-icono" aria-hidden="true">⚠</span>
-          <div>
-            <strong>Acta descargada con componentes adicionales</strong>
-            {avisosDescarga.map((incidencia, indice) => (
-              <p key={`${incidencia.nombre}-${indice}`}>
-                <b>{incidencia.nombre}</b> ({incidencia.equipo === "local" ? "Equipo local" : "Equipo visitante"})
-                tiene {incidencia.componentes} jugadores/entrenadores. El límite de visualización del acta es 23.
-              </p>
-            ))}
-            <small>La incidencia ha quedado registrada en el Log.</small>
-          </div>
-        </section>
-      )}
       {sesion === undefined || cargando ? <p>Cargando…</p> : !sesion ? (
         <button className="primario" type="button" onClick={entrar}>Entrar con Google</button>
       ) : error && !grupos.length ? (
@@ -582,6 +608,41 @@ export default function PruebaCrearPartido() {
               <button type="button" className="primario" disabled={!asignacionCompleta || ocupado} onClick={descargarActas}>
                 {descargando ? "Descargando actas…" : "Descargar Actas"}
               </button>
+            </div>
+          </section>
+        </div>
+      )}
+      {confirmacionDescarga && (
+        <div className="acta-alerta-fondo" role="presentation">
+          <section
+            className="acta-alerta"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="acta-alerta-titulo"
+            aria-describedby="acta-alerta-descripcion"
+          >
+            <span className="acta-alerta-icono" aria-hidden="true">⚠</span>
+            <div className="acta-alerta-contenido">
+              <span className="acta-alerta-kicker">INCIDENCIA DE COMPONENTES</span>
+              <h2 id="acta-alerta-titulo">El acta supera el límite de 23</h2>
+              <div id="acta-alerta-descripcion">
+                {confirmacionDescarga.incidencias.map((incidencia, indice) => (
+                  <p key={`${incidencia.nombre}-${indice}`}>
+                    <strong>{incidencia.nombre}</strong>
+                    <span>
+                      {incidencia.equipo === "local" ? "Equipo local" : incidencia.equipo === "visitante" ? "Equipo visitante" : "Equipo"}
+                      {" · "} {incidencia.componentes} jugadores/entrenadores
+                    </span>
+                  </p>
+                ))}
+              </div>
+              <p className="acta-alerta-aviso">
+                El PDF se descargará sin visualizar todos los componentes. Esta acción quedará registrada en el Log.
+              </p>
+              <div className="acta-alerta-acciones">
+                <button type="button" className="mini" onClick={cancelarConfirmacionDescarga}>Cancelar</button>
+                <button type="button" className="primario" onClick={aceptarConfirmacionDescarga}>Aceptar</button>
+              </div>
             </div>
           </section>
         </div>

@@ -34,6 +34,7 @@ export async function POST(request) {
     arbitro2Id: String(body?.arbitro2Id || ""),
     cronoId: String(body?.cronoId || ""),
   };
+  const soloRegistrarIncidencia = body?.soloRegistrarIncidencia === true;
   if (partidoIds.length !== 1 || !partidoIds.every((id) => /^\d+$/.test(id))) {
     return Response.json({ error: "Selecciona un partido válido para descargar." }, { status: 400 });
   }
@@ -111,21 +112,24 @@ export async function POST(request) {
     ].filter((incidencia) => incidencia.componentes > 23);
 
     if (incidencias.length) {
-      const { error: errorAuditoria } = await db.from("auditoria").insert({
-        tabla: "actas_descargas",
-        fila_id: Number(partido.id),
-        accion: "DESCARGA_ACTA",
-        datos_antes: null,
-        datos_despues: {
-          partido_id: Number(partido.id),
-          tipo: "componentes_superan_limite",
-          limite: 23,
-          incidencias,
-          archivo_solicitado: true,
-        },
-        usuario_id: administradorActual.id,
-      });
-      if (errorAuditoria) throw new Error(`No se pudo registrar la incidencia en el log: ${errorAuditoria.message}`);
+      if (soloRegistrarIncidencia) {
+        const { error: errorAuditoria } = await db.from("auditoria").insert({
+          tabla: "actas_descargas",
+          fila_id: Number(partido.id),
+          accion: "DESCARGA_ACTA",
+          datos_antes: null,
+          datos_despues: {
+            partido_id: Number(partido.id),
+            tipo: "componentes_superan_limite",
+            limite: 23,
+            incidencias,
+            archivo_solicitado: true,
+          },
+          usuario_id: administradorActual.id,
+        });
+        if (errorAuditoria) throw new Error(`No se pudo registrar la incidencia en el log: ${errorAuditoria.message}`);
+        return Response.json({ registrado: true, incidencias });
+      }
     }
 
     const contenido = await generarActaPdf(partido, temporada.nombre);
